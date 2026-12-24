@@ -1,12 +1,12 @@
 {
   "initialized": true,
-  "updatedAt": "2026-12-24T13:08:17.319Z",
+  "updatedAt": "2026-12-24T13:08:42.577Z",
   "currency": "INR",
   "volatileMode": "today",
   "power": {
     "tariff": "domestic",
     "biMonthlyUnits": 1000,
-    "rateBasis": "effective",
+    "rateBasis": "marginal",
     "customFlatRate": 8.5
   },
   "labor": {
@@ -15,7 +15,20 @@
     "monthlySalary": 24000,
     "monthlyHours": 200
   },
-  "machines": [],
+  "machines": [
+    {
+      "id": "m_1798117715891_0",
+      "name": "48L OTG Oven",
+      "watts": 2000,
+      "defaultMins": 40
+    },
+    {
+      "id": "m_1798117722577_1",
+      "name": "Hand/Stand Mixer",
+      "watts": 350,
+      "defaultMins": 10
+    }
+  ],
   "ingredients": [
     {
       "id": "i_1798117649551",
