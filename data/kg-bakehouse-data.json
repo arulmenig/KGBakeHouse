@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updatedAt": "2026-12-24T13:04:20.699Z",
+  "updatedAt": "2026-12-24T13:01:22.864Z",
   "currency": "INR",
   "volatileMode": "today",
   "power": {
@@ -16,19 +16,6 @@
     "monthlyHours": 200
   },
   "machines": [],
-  "ingredients": [
-    {
-      "id": "i_1798117460699",
-      "name": "Dark chocolate",
-      "type": "Solid",
-      "packQty": 500,
-      "packUnit": "g",
-      "pricingMode": "fixed",
-      "fixedPrice": 160,
-      "minPrice": 160,
-      "maxPrice": 160,
-      "todayPrice": 160
-    }
-  ],
+  "ingredients": [],
   "products": []
 }
