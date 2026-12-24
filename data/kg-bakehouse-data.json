@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updatedAt": "2026-12-24T13:08:42.577Z",
+  "updatedAt": "2026-12-24T13:15:32.345Z",
   "currency": "INR",
   "volatileMode": "today",
   "power": {
@@ -43,5 +43,26 @@
       "todayPrice": 160
     }
   ],
-  "products": []
+  "products": [
+    {
+      "id": "p_1798118111966",
+      "name": "New Bakery Product",
+      "category": "Desserts",
+      "yieldQty": 12,
+      "scale": 0.5,
+      "wastePct": 3,
+      "packagingPerUnit": 5,
+      "miscPerBatch": 0,
+      "ingredients": [],
+      "powerMode": "machines",
+      "machineUsage": [],
+      "allOverMinutes": 30,
+      "laborMinutes": 25,
+      "pricingMode": "price",
+      "targetMarginPct": 45,
+      "customSellingPrice": 50,
+      "gstEnabled": false,
+      "gstPct": 5
+    }
+  ]
 }
