@@ -1,0 +1,21 @@
+{
+  "initialized": true,
+  "updatedAt": "2026-12-24T13:01:22.864Z",
+  "currency": "INR",
+  "volatileMode": "today",
+  "power": {
+    "tariff": "commercial",
+    "biMonthlyUnits": 450,
+    "rateBasis": "effective",
+    "customFlatRate": 8.5
+  },
+  "labor": {
+    "mode": "hourly",
+    "hourlyRate": 120,
+    "monthlySalary": 24000,
+    "monthlyHours": 200
+  },
+  "machines": [],
+  "ingredients": [],
+  "products": []
+}
