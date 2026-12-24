@@ -1,0 +1,2826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KG BakeHouse — Cost, TN Power &amp; Profit Ledger</title>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-alt: #F4EDE3;
+      --border: #E7DDD0;
+      --border-strong: #D3C3AE;
+      --ink: #2A1F17;
+      --muted: #6F5E50;
+      --accent: #B85B37;
+      --accent-dark: #974627;
+      --accent-soft: #FBF0EA;
+      --profit: #287A56;
+      --profit-soft: #E9F6F0;
+      --warn: #B45309;
+      --warn-soft: #FEF3C7;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --info: #0369A1;
+      --info-soft: #E0F2FE;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 2px 10px rgba(42, 31, 23, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-top {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-select {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+    .ctrl-select:focus { border-color: var(--accent); }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .sync-pill:hover { background: var(--surface-alt); border-color: var(--border-strong); }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--profit);
+      flex-shrink: 0;
+    }
+    .status-dot.syncing { background: var(--warn); }
+    .status-dot.error { background: var(--danger); }
+
+    /* Navigation Tabs */
+    .nav-bar {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .nav-tabs {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      padding: 12px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2.5px solid transparent;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .nav-tab:hover { color: var(--ink); }
+    .nav-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Main Workspace */
+    .main {
+      max-width: 1260px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 20px 52px;
+      flex: 1;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-alt); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn-dark { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+    .btn-dark:hover { opacity: 0.9; }
+    .btn-danger { background: var(--danger-soft); border-color: #FECACA; color: var(--danger); }
+    .btn-danger:hover { background: #FECACA; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
+    .btn-xs { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+
+    /* Form Controls */
+    .label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .input, .select {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); background: var(--surface); }
+    .input-sm, .select-sm { padding: 6px 8px; font-size: 12px; }
+    .text-right { text-align: right; }
+
+    /* Layout Helpers */
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .split-layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    /* Segmented Controls */
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-solid { background: #FEF3C7; color: #92400E; }
+    .badge-liquid { background: #E0F2FE; color: #075985; }
+    .badge-count { background: #F3E8FF; color: #6B21A8; }
+    .badge-volatile { background: var(--warn-soft); color: var(--warn); border: 1px solid #FDE68A; }
+    .badge-profit { background: var(--profit-soft); color: var(--profit); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+
+    /* KPIs */
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi.profit { background: var(--profit-soft); border-color: #B7DFC9; }
+    .kpi.info { background: var(--info-soft); border-color: #BAE6FD; }
+    .kpi.warn { background: var(--warn-soft); border-color: #FDE68A; }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.03em; }
+    .kpi.profit .kpi-label { color: var(--profit); }
+    .kpi.info .kpi-label { color: var(--info); }
+    .kpi.warn .kpi-label { color: var(--warn); }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; color: var(--ink); }
+    .kpi.profit .kpi-val { color: var(--profit); }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+    th {
+      background: var(--surface-alt);
+      padding: 10px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FCF9F5; }
+
+    /* Product Sidebar Item */
+    .prod-item {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .prod-item:hover { background: var(--bg); }
+    .prod-item.active { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 46px 20px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .empty-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+    .empty-desc { font-size: 13px; color: var(--muted); max-width: 440px; margin: 0 auto 18px; }
+
+    /* Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+    /* Sync Activity Log */
+    .sync-log {
+      background: #1F1915;
+      color: #E7DDD0;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      max-height: 220px;
+      overflow-y: auto;
+      line-height: 1.55;
+    }
+    .log-line { display: flex; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); padding: 3px 0; }
+    .log-line:last-child { border-bottom: none; }
+    .log-time { color: #A69586; flex-shrink: 0; }
+    .log-ok { color: #6EE7B7; }
+    .log-warn { color: #FCD34D; }
+    .log-err { color: #FCA5A5; }
+
+    /* Volatility Range Bar */
+    .vol-bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #287A56 0%, #D97706 50%, #B91C1C 100%);
+      position: relative;
+      margin: 10px 0 6px;
+    }
+    .vol-bar-marker {
+      position: absolute;
+      top: -3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid var(--ink);
+      transform: translateX(-50%);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(42, 31, 23, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
+    }
+    .modal-sm { max-width: 400px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.25s;
+      pointer-events: none;
+      z-index: 60;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    @media (max-width: 960px) {
+      .split-layout { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .header-top { padding: 10px 14px; }
+      .nav-tabs { padding: 0 10px; }
+      .nav-tab { padding: 10px 12px; font-size: 13px; }
+      .main { padding: 16px 14px 40px; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .no-print, .header, .modal-backdrop, .toast { display: none !important; }
+      body { background: #FFFFFF; }
+      .card { box-shadow: none; border-color: #CCC; break-inside: avoid; }
+      .split-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="header no-print">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-mark">KG</div>
+        <div>
+          <div class="brand-title">KG BakeHouse</div>
+          <div class="brand-sub">Cost, TN Power &amp; Profit Ledger</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <select class="ctrl-select" id="globalCurrency" aria-label="Currency">
+          <option value="INR">₹ INR</option>
+          <option value="USD">$ USD</option>
+          <option value="EUR">€ EUR</option>
+          <option value="GBP">£ GBP</option>
+        </select>
+
+        <select class="ctrl-select" id="globalVMode" aria-label="Volatile Rate Mode">
+          <option value="today">Volatile: Today's Rate</option>
+          <option value="avg">Volatile: Midpoint Avg</option>
+          <option value="max">Volatile: Worst-Case (Max)</option>
+          <option value="min">Volatile: Best-Case (Min)</option>
+        </select>
+
+        <button class="sync-pill" id="headerSyncPill" title="Jump to Sync & Data">
+          <span class="status-dot" id="syncDot"></span>
+          <span id="syncPillLabel">Local Saved</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="nav-bar" aria-label="Main Navigation">
+      <div class="nav-tabs">
+        <button class="nav-tab" data-tab="pantry">Pantry</button>
+        <button class="nav-tab" data-tab="products">Products</button>
+        <button class="nav-tab" data-tab="overheads">Overheads</button>
+        <button class="nav-tab" data-tab="dashboard">Dashboard</button>
+        <button class="nav-tab" data-tab="sync">Sync &amp; Data</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <section id="tab-pantry" class="tab-panel"></section>
+    <section id="tab-products" class="tab-panel"></section>
+    <section id="tab-overheads" class="tab-panel"></section>
+    <section id="tab-dashboard" class="tab-panel"></section>
+    <section id="tab-sync" class="tab-panel"></section>
+  </main>
+
+  <!-- MODAL: ADD / EDIT INGREDIENT -->
+  <div class="modal-backdrop" id="ingredientModal">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:14px;">
+        <h3 class="card-title" id="ingModalTitle">Add Ingredient</h3>
+        <button class="btn btn-xs" id="closeIngModal">✕</button>
+      </div>
+      <form id="ingForm" class="stack">
+        <input type="hidden" id="ingId" />
+        <div>
+          <label class="label" for="ingName">Ingredient Name</label>
+          <input class="input" id="ingName" required placeholder="e.g., Farm Eggs, Fresh Coconut, Dark Chocolate" />
+        </div>
+        <div class="grid grid-3">
+          <div>
+            <label class="label" for="ingType">Category</label>
+            <select class="select" id="ingType">
+              <option value="Solid">Solid (g, kg, oz, lb)</option>
+              <option value="Liquid">Liquid (ml, L, tsp, tbsp, cup, fl oz)</option>
+              <option value="Count">Count / Pcs (pcs, half-dozen, dozen, tray)</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="ingPackQty">Pack Qty</label>
+            <input class="input" id="ingPackQty" type="number" step="any" min="0.001" required value="1" />
+          </div>
+          <div>
+            <label class="label" for="ingPackUnit">Pack Unit</label>
+            <select class="select" id="ingPackUnit"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="label">Pricing Mode</label>
+          <div class="segmented" style="width:100%;">
+            <button type="button" class="seg-btn active" id="ingModeFixed" style="flex:1;">Fixed Price</button>
+            <button type="button" class="seg-btn" id="ingModeVolatile" style="flex:1;">Volatile / Daily Range</button>
+          </div>
+        </div>
+
+        <div id="ingFixedBox">
+          <label class="label" for="ingFixedPrice">Pack Purchase Price (<span class="curr-sym">₹</span>)</label>
+          <input class="input" id="ingFixedPrice" type="number" step="any" min="0" placeholder="0.00" />
+        </div>
+
+        <div id="ingVolatileBox" style="display:none; background:var(--warn-soft); border:1px solid #FDE68A; border-radius:10px; padding:12px;" class="stack">
+          <div class="grid grid-2">
+            <div>
+              <label class="label" for="ingMinPrice">Min Price (<span class="curr-sym">₹</span>)</label>
+              <input class="input" id="ingMinPrice" type="number" step="any" min="0" placeholder="Min" />
+            </div>
+            <div>
+              <label class="label" for="ingMaxPrice">Max Price (<span class="curr-sym">₹</span>)</label>
+              <input class="input" id="ingMaxPrice" type="number" step="any" min="0" placeholder="Max" />
+            </div>
+          </div>
+          <div>
+            <label class="label" for="ingTodayPrice">Today's Rate (<span class="curr-sym">₹</span>)</label>
+            <input class="input" id="ingTodayPrice" type="number" step="any" min="0" placeholder="Today's market price" />
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:flex-end; margin-top:4px;">
+          <button type="button" class="btn" id="cancelIngModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Ingredient</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMATION (Replaces native confirm()) -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal modal-sm">
+      <h3 class="card-title" id="confirmTitle" style="margin-bottom:8px;">Confirm</h3>
+      <p class="small muted" id="confirmMsg" style="margin-bottom:18px;"></p>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn" id="confirmCancel">Cancel</button>
+        <button class="btn btn-danger" id="confirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // OPTIONAL DEFAULT CLOUD CONFIG
+    // You may pre-fill Supabase or Firebase public URLs here once before
+    // uploading index.html to GitHub Pages.
+    // SECURITY: NEVER hardcode a GitHub Personal Access Token (PAT) in a public
+    // repository. Always enter GitHub PATs inside the Sync & Data tab so they
+    // stay strictly in your browser's localStorage.
+    // =========================================================================
+    const DEFAULT_CLOUD_CONFIG = {
+      provider: 'local', // 'local' | 'github' | 'supabase' | 'firebase'
+      autoSync: true,
+      github: {
+        owner: '',
+        repo: '',
+        branch: 'gh-pages',
+        path: 'data/kg-bakehouse-data.json',
+        token: '' // NEVER hardcode here
+      },
+      supabase: {
+        url: '',      // e.g. 'https://xxxx.supabase.co'
+        anonKey: '',  // Public anon/publishable key
+        table: 'bakehouse_store',
+        rowId: 'kg-bakehouse'
+      },
+      firebase: {
+        dbUrl: '',    // e.g. 'https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app'
+        path: 'kg-bakehouse',
+        authToken: '' // Optional
+      }
+    };
+
+    // =========================================================================
+    // CONSTANTS & UNIT CONVERSION SYSTEM
+    // =========================================================================
+    const STORAGE_KEY_V3 = 'kg_bakehouse_v3';
+    const STORAGE_KEY_V2 = 'kg_bakehouse_v2';
+    const CLOUD_CFG_KEY_V3 = 'kg_bakehouse_cloud_cfg_v3';
+    const CLOUD_CFG_KEY_V2 = 'kg_bakehouse_cloud_cfg_v2';
+
+    const VALID_TABS = ['pantry', 'products', 'overheads', 'dashboard', 'sync'];
+    const CURRENCIES = { INR: '₹', USD: '$', EUR: '€', GBP: '£' };
+    const CATEGORIES = ['Brownies', 'Cookies', 'Cakes', 'Desserts', 'Sweets', 'Pastries', 'Other'];
+
+    const UNIT_SYSTEM = {
+      Solid: {
+        base: 'g',
+        normFactor: 100,
+        normLabel: '100g',
+        units: { g: 1, kg: 1000, oz: 28.3495, lb: 453.592 }
+      },
+      Liquid: {
+        base: 'ml',
+        normFactor: 100,
+        normLabel: '100ml',
+        units: { ml: 1, L: 1000, tsp: 5, tbsp: 15, cup: 240, 'fl oz': 29.5735 }
+      },
+      Count: {
+        base: 'pcs',
+        normFactor: 1,
+        normLabel: 'pc',
+        units: { pcs: 1, 'half-dozen': 6, dozen: 12, tray: 30 }
+      }
+    };
+
+    const MACHINE_PRESETS = [
+      { name: '48L OTG Oven', watts: 2000, qty: 1, dutyPct: 80, defaultMins: 40 },
+      { name: 'Stand / Hand Mixer', watts: 400, qty: 1, dutyPct: 100, defaultMins: 10 },
+      { name: 'Chiller / Fridge', watts: 250, qty: 1, dutyPct: 50, defaultMins: 60 },
+      { name: 'Kitchen Lights & Fan', watts: 150, qty: 1, dutyPct: 100, defaultMins: 45 }
+    ];
+
+    // =========================================================================
+    // STATE CREATION, MIGRATION & ROCK-SOLID LOCALSTORAGE
+    // =========================================================================
+    function createEmptyState() {
+      return {
+        initialized: true,
+        updatedAt: new Date().toISOString(),
+        currency: 'INR',
+        volatileMode: 'today',
+        power: {
+          tariff: 'commercial', // domestic | commercial | cottage | industrial | custom
+          biMonthlyUnits: 450,
+          rateBasis: 'effective', // effective | marginal
+          customFlatRate: 8.50
+        },
+        labor: {
+          mode: 'hourly', // hourly | daily | monthly
+          hourlyRate: 120,
+          dailyRate: 800,
+          dailyHours: 8,
+          monthlySalary: 24000,
+          monthlyHours: 200,
+          defaultWastePct: 3,
+          defaultPkgPerBatch: 50
+        },
+        machines: [],
+        ingredients: [],
+        products: []
+      };
+    }
+
+    function createSampleDessertMenu() {
+      const base = createEmptyState();
+      base.machines = [
+        { id: 'm_otg', name: '48L OTG Oven', watts: 2000, qty: 1, dutyPct: 80, defaultMins: 40 },
+        { id: 'm_mix', name: 'Stand / Hand Mixer', watts: 400, qty: 1, dutyPct: 100, defaultMins: 10 },
+        { id: 'm_lit', name: 'Kitchen Lights & Fan', watts: 150, qty: 1, dutyPct: 100, defaultMins: 45 }
+      ];
+      base.ingredients = [
+        { id: 'i_choc', name: 'Dark Chocolate Compound', type: 'Solid', packQty: 1, packUnit: 'kg', pricingMode: 'fixed', fixedPrice: 360, minPrice: 360, maxPrice: 360, todayPrice: 360 },
+        { id: 'i_flour', name: 'All-Purpose Flour (Maida)', type: 'Solid', packQty: 1, packUnit: 'kg', pricingMode: 'fixed', fixedPrice: 52, minPrice: 52, maxPrice: 52, todayPrice: 52 },
+        { id: 'i_sugar', name: 'Caster Sugar', type: 'Solid', packQty: 1, packUnit: 'kg', pricingMode: 'fixed', fixedPrice: 68, minPrice: 68, maxPrice: 68, todayPrice: 68 },
+        { id: 'i_butter', name: 'Unsalted Butter', type: 'Solid', packQty: 500, packUnit: 'g', pricingMode: 'volatile', fixedPrice: 295, minPrice: 270, maxPrice: 325, todayPrice: 295 },
+        { id: 'i_eggs', name: 'Farm Eggs', type: 'Count', packQty: 1, packUnit: 'tray', pricingMode: 'volatile', fixedPrice: 180, minPrice: 150, maxPrice: 210, todayPrice: 180 },
+        { id: 'i_coco', name: 'Fresh Whole Coconut', type: 'Count', packQty: 1, packUnit: 'pcs', pricingMode: 'volatile', fixedPrice: 35, minPrice: 25, maxPrice: 48, todayPrice: 35 },
+        { id: 'i_cond', name: 'Condensed Milk', type: 'Liquid', packQty: 400, packUnit: 'ml', pricingMode: 'fixed', fixedPrice: 145, minPrice: 145, maxPrice: 145, todayPrice: 145 }
+      ];
+      base.products = [
+        {
+          id: 'p_brownie',
+          name: 'Fudge Chocolate Brownies',
+          category: 'Brownies',
+          yieldQty: 12,
+          scale: 1,
+          wastePct: 3,
+          packagingPerBatch: 96,
+          ingredients: [
+            { ingredientId: 'i_choc', qty: 250, unit: 'g' },
+            { ingredientId: 'i_butter', qty: 120, unit: 'g' },
+            { ingredientId: 'i_eggs', qty: 3, unit: 'pcs' },
+            { ingredientId: 'i_sugar', qty: 150, unit: 'g' },
+            { ingredientId: 'i_flour', qty: 110, unit: 'g' }
+          ],
+          powerMode: 'machines',
+          machineUsage: [
+            { machineId: 'm_otg', minutes: 40 },
+            { machineId: 'm_mix', minutes: 10 },
+            { machineId: 'm_lit', minutes: 45 }
+          ],
+          allOverMinutes: 40,
+          laborMinutes: 30,
+          pricingMode: 'margin',
+          targetMarginPct: 48,
+          customSellingPrice: 75,
+          gstEnabled: true,
+          gstPct: 5
+        },
+        {
+          id: 'p_macaroon',
+          name: 'Fresh Coconut Macaroons',
+          category: 'Cookies',
+          yieldQty: 18,
+          scale: 1,
+          wastePct: 3,
+          packagingPerBatch: 72,
+          ingredients: [
+            { ingredientId: 'i_coco', qty: 2, unit: 'pcs' },
+            { ingredientId: 'i_cond', qty: 250, unit: 'ml' },
+            { ingredientId: 'i_eggs', qty: 2, unit: 'pcs' },
+            { ingredientId: 'i_sugar', qty: 50, unit: 'g' }
+          ],
+          powerMode: 'machines',
+          machineUsage: [
+            { machineId: 'm_otg', minutes: 30 },
+            { machineId: 'm_lit', minutes: 35 }
+          ],
+          allOverMinutes: 30,
+          laborMinutes: 25,
+          pricingMode: 'price',
+          targetMarginPct: 45,
+          customSellingPrice: 28,
+          gstEnabled: false,
+          gstPct: 5
+        }
+      ];
+      return base;
+    }
+
+    function normalizeState(raw) {
+      const def = createEmptyState();
+      const s = {
+        ...def,
+        ...(raw || {}),
+        initialized: true,
+        power: { ...def.power, ...(raw?.power || {}) },
+        labor: { ...def.labor, ...(raw?.labor || {}) },
+        machines: Array.isArray(raw?.machines)
+          ? raw.machines.map(m => ({
+              qty: 1,
+              dutyPct: 100,
+              defaultMins: 30,
+              ...m
+            }))
+          : [],
+        ingredients: Array.isArray(raw?.ingredients) ? raw.ingredients : [],
+        products: Array.isArray(raw?.products)
+          ? raw.products.map(p => ({
+              packagingPerBatch: p.packagingPerBatch !== undefined
+                ? p.packagingPerBatch
+                : ((parseFloat(p.packagingPerUnit) || 0) * (parseFloat(p.yieldQty) || 1) + (parseFloat(p.miscPerBatch) || 0)),
+              ...p
+            }))
+          : []
+      };
+      return s;
+    }
+
+    function loadState() {
+      try {
+        const rawV3 = localStorage.getItem(STORAGE_KEY_V3);
+        if (rawV3) {
+          const parsed = JSON.parse(rawV3);
+          if (parsed && parsed.initialized === true) {
+            return normalizeState(parsed);
+          }
+        }
+        // Auto-migrate from v2 if present
+        const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+        if (rawV2) {
+          const parsedV2 = JSON.parse(rawV2);
+          if (parsedV2 && parsedV2.initialized === true) {
+            const migrated = normalizeState(parsedV2);
+            localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(migrated));
+            return migrated;
+          }
+        }
+      } catch (err) {
+        console.error('localStorage load failed:', err);
+      }
+      const fresh = createEmptyState();
+      try { localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(fresh)); } catch {}
+      return fresh;
+    }
+
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_KEY_V3) || localStorage.getItem(CLOUD_CFG_KEY_V2);
+        if (raw) {
+          const p = JSON.parse(raw);
+          const cfg = {
+            provider: p.provider || DEFAULT_CLOUD_CONFIG.provider,
+            autoSync: p.autoSync !== undefined ? p.autoSync : DEFAULT_CLOUD_CONFIG.autoSync,
+            github: { ...DEFAULT_CLOUD_CONFIG.github, ...(p.github || {}) },
+            supabase: { ...DEFAULT_CLOUD_CONFIG.supabase, ...(p.supabase || {}) },
+            firebase: { ...DEFAULT_CLOUD_CONFIG.firebase, ...(p.firebase || {}) }
+          };
+          localStorage.setItem(CLOUD_CFG_KEY_V3, JSON.stringify(cfg));
+          return cfg;
+        }
+      } catch {}
+      return JSON.parse(JSON.stringify(DEFAULT_CLOUD_CONFIG));
+    }
+
+    let state = loadState();
+    let cloudCfg = loadCloudConfig();
+    let ui = {
+      activeTab: 'pantry',
+      selectedProductId: state.products[0]?.id || null,
+      pantrySearch: '',
+      pantryFilter: 'All',
+      dashSort: { key: 'marginPct', dir: 'desc' },
+      syncProviderView: cloudCfg.provider === 'local' ? 'github' : cloudCfg.provider,
+      ingModalMode: 'fixed',
+      quickAddToProduct: false
+    };
+
+    // Sync runtime state
+    const syncLogs = [];
+    let autoPushTimer = null;
+    let pushInFlight = false;
+    let queuedPush = false;
+    let lastKnownGithubSha = null;
+    let ghNonce = 0;
+
+    function addSyncLog(msg, level = 'info') {
+      const time = new Date().toLocaleTimeString([], { hour12: false });
+      syncLogs.unshift({ time, msg, level });
+      if (syncLogs.length > 40) syncLogs.pop();
+      const box = document.getElementById('syncActivityLog');
+      if (box) {
+        box.innerHTML = syncLogs.map(l =>
+          `<div class="log-line"><span class="log-time">[${l.time}]</span><span class="${l.level === 'ok' ? 'log-ok' : l.level === 'warn' ? 'log-warn' : l.level === 'err' ? 'log-err' : ''}">${esc(l.msg)}</span></div>`
+        ).join('');
+      }
+    }
+
+    function setSyncStatus(label, type = 'ok') {
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncPillLabel');
+      if (txt) txt.textContent = label;
+      if (dot) dot.className = 'status-dot' + (type === 'syncing' ? ' syncing' : type === 'error' ? ' error' : '');
+    }
+
+    function saveCloudConfig() {
+      try { localStorage.setItem(CLOUD_CFG_KEY_V3, JSON.stringify(cloudCfg)); } catch {}
+    }
+
+    function persistLocal(triggerCloud = true) {
+      state.initialized = true;
+      state.updatedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(state));
+      } catch (e) {
+        console.error('localStorage save failed:', e);
+      }
+
+      if (cloudCfg.provider === 'local') {
+        setSyncStatus('Local Saved', 'ok');
+      } else if (triggerCloud && cloudCfg.autoSync) {
+        setSyncStatus('Syncing...', 'syncing');
+        clearTimeout(autoPushTimer);
+        autoPushTimer = setTimeout(() => enqueuePush(true), 1200);
+      }
+    }
+
+    // =========================================================================
+    // PURE-FETCH CLOUD SYNC ENGINE (WITH GITHUB PUT 409 CONFLICT FIXES)
+    // =========================================================================
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\s/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function encodePathSegments(path) {
+      return path.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+    }
+
+    // Uncached GitHub GET helper: cache: 'no-store' + unique _t query param,
+    // NO Cache-Control or Pragma headers to avoid CORS preflight rejections.
+    async function githubGetUncached(cfg) {
+      const { owner, repo, branch, path, token } = cfg;
+      if (!owner || !repo || !path) throw new Error('GitHub Owner, Repo, and File Path are required.');
+      const cleanPath = encodePathSegments(path);
+      const ref = encodeURIComponent(branch || 'gh-pages');
+      ghNonce += 1;
+      const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath}?ref=${ref}&_t=${Date.now()}_${ghNonce}`;
+      const headers = { Accept: 'application/vnd.github+json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch(url, { method: 'GET', headers, cache: 'no-store' });
+      if (res.status === 404) {
+        return { exists: false, sha: null, content: null };
+      }
+      if (!res.ok) {
+        let detail = '';
+        try { const errJson = await res.json(); detail = errJson.message || ''; } catch {}
+        if (res.status === 401 || res.status === 403) {
+          throw new Error(`GitHub Auth/Permission Error (${res.status}): ${detail || 'Check Fine-Grained PAT (Contents: Read & Write).'}`);
+        }
+        throw new Error(`GitHub GET failed (${res.status}): ${detail || 'Check owner, repo, and branch.'}`);
+      }
+      const json = await res.json();
+      return {
+        exists: true,
+        sha: json.sha || null,
+        content: json.content ? base64ToUtf8(json.content) : null
+      };
+    }
+
+    async function githubPutWith409Retry(cfg, payload) {
+      const { owner, repo, branch, path, token } = cfg;
+      if (!owner || !repo || !path || !token) {
+        throw new Error('GitHub Owner, Repo, Path, and Fine-Grained PAT are required to push.');
+      }
+      const cleanPath = encodePathSegments(path);
+      const putUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath}`;
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      };
+      const encodedContent = utf8ToBase64(JSON.stringify(payload, null, 2));
+
+      const attemptPut = async (sha) => {
+        const body = {
+          message: `Update KG BakeHouse data (${new Date().toISOString()})`,
+          content: encodedContent,
+          branch: branch || 'gh-pages'
+        };
+        if (sha) body.sha = sha;
+        return fetch(putUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(body),
+          cache: 'no-store'
+        });
+      };
+
+      // Step 1: Always fetch fresh remote SHA (no-store)
+      addSyncLog('Fetching fresh SHA (no-store)...', 'info');
+      const remote = await githubGetUncached(cfg);
+      let currentSha = remote.exists ? remote.sha : null;
+
+      let res = await attemptPut(currentSha);
+
+      // Step 2: Handle HTTP 409 Conflict — distinguish empty repo vs stale SHA
+      if (res.status === 409) {
+        let errMsg = '';
+        try { const ej = await res.json(); errMsg = ej.message || ''; } catch {}
+        if (/empty/i.test(errMsg)) {
+          throw new Error('Git Repository is empty — commit at least one file (like index.html) to the branch first.');
+        }
+
+        addSyncLog('409 Conflict — pausing 400ms, re-fetching fresh SHA & retrying once...', 'warn');
+        await sleep(400);
+        const freshRemote = await githubGetUncached(cfg);
+        currentSha = freshRemote.exists ? freshRemote.sha : null;
+        res = await attemptPut(currentSha);
+      }
+
+      if (!res.ok) {
+        let detail = '';
+        try { const ej = await res.json(); detail = ej.message || ''; } catch {}
+        if (res.status === 401 || res.status === 403) {
+          throw new Error(`GitHub Token Error (${res.status}): ${detail || 'Ensure Contents: Read & Write permission.'}`);
+        }
+        if (res.status === 404) {
+          throw new Error(`GitHub 404 Not Found: ${detail || 'Verify repository name and branch exist.'}`);
+        }
+        if (res.status === 409) {
+          throw new Error(`GitHub 409 Conflict persisted after retry: ${detail || 'Another device updated simultaneously.'}`);
+        }
+        throw new Error(`GitHub PUT failed (${res.status}): ${detail}`);
+      }
+
+      const okJson = await res.json();
+      lastKnownGithubSha = okJson?.content?.sha || null;
+      addSyncLog(`Pushed successfully (SHA ${lastKnownGithubSha ? lastKnownGithubSha.slice(0, 7) : 'ok'})`, 'ok');
+    }
+
+    // Strict Single-Flight Sequential Push Queue with Coalescing
+    async function enqueuePush(silent = false) {
+      if (cloudCfg.provider === 'local') return;
+      if (pushInFlight) {
+        queuedPush = true;
+        addSyncLog('Push in progress — coalescing edit into follow-up push...', 'info');
+        return;
+      }
+
+      pushInFlight = true;
+      try {
+        do {
+          queuedPush = false;
+          await executeSinglePush(silent);
+        } while (queuedPush);
+      } finally {
+        pushInFlight = false;
+      }
+    }
+
+    async function executeSinglePush(silent = false) {
+      setSyncStatus('Syncing...', 'syncing');
+      try {
+        const payload = { ...state, initialized: true, updatedAt: state.updatedAt || new Date().toISOString() };
+
+        if (cloudCfg.provider === 'github') {
+          await githubPutWith409Retry(cloudCfg.github, payload);
+        } else if (cloudCfg.provider === 'supabase') {
+          const { url, anonKey, table, rowId } = cloudCfg.supabase;
+          if (!url || !anonKey) throw new Error('Supabase URL and Anon Key are required.');
+          addSyncLog('Pushing to Supabase...', 'info');
+          const endpoint = `${url.replace(/\/$/, '')}/rest/v1/${encodeURIComponent(table || 'bakehouse_store')}`;
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              apikey: anonKey,
+              Authorization: `Bearer ${anonKey}`,
+              'Content-Type': 'application/json',
+              Prefer: 'resolution=merge-duplicates'
+            },
+            body: JSON.stringify({
+              id: rowId || 'kg-bakehouse',
+              data: payload,
+              updated_at: payload.updatedAt
+            })
+          });
+          if (!res.ok) throw new Error(`Supabase upsert failed (${res.status})`);
+          addSyncLog('Supabase push succeeded.', 'ok');
+        } else if (cloudCfg.provider === 'firebase') {
+          const { dbUrl, path, authToken } = cloudCfg.firebase;
+          if (!dbUrl) throw new Error('Firebase Database URL is required.');
+          addSyncLog('Pushing to Firebase Realtime DB...', 'info');
+          const cleanPath = (path || 'kg-bakehouse').replace(/^\/|\/$/g, '');
+          const endpoint = `${dbUrl.replace(/\/$/, '')}/${cleanPath}.json${authToken ? `?auth=${encodeURIComponent(authToken)}` : ''}`;
+          const res = await fetch(endpoint, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`Firebase PUT failed (${res.status})`);
+          addSyncLog('Firebase push succeeded.', 'ok');
+        }
+
+        setSyncStatus('Cloud Synced', 'ok');
+        if (!silent) toast('Pushed to cloud!');
+      } catch (err) {
+        console.error('Cloud push error:', err);
+        addSyncLog(err.message || 'Push failed', 'err');
+        setSyncStatus('Sync Error', 'error');
+        if (!silent) toast(err.message || 'Cloud push failed');
+      }
+    }
+
+    async function pullFromCloud(silent = false) {
+      if (cloudCfg.provider === 'local') return;
+      setSyncStatus('Syncing...', 'syncing');
+      try {
+        let remoteData = null;
+
+        if (cloudCfg.provider === 'github') {
+          addSyncLog('Pulling from GitHub (no-store)...', 'info');
+          const remote = await githubGetUncached(cloudCfg.github);
+          if (!remote.exists) {
+            addSyncLog('No remote file yet (404). Push to create it.', 'warn');
+            setSyncStatus('Cloud Ready (Empty)', 'ok');
+            if (!silent) toast('No cloud file yet — click Push to Cloud Now to create it.');
+            return;
+          }
+          lastKnownGithubSha = remote.sha;
+          remoteData = JSON.parse(remote.content);
+        } else if (cloudCfg.provider === 'supabase') {
+          const { url, anonKey, table, rowId } = cloudCfg.supabase;
+          if (!url || !anonKey) throw new Error('Missing Supabase URL or Anon Key.');
+          addSyncLog('Pulling from Supabase...', 'info');
+          const endpoint = `${url.replace(/\/$/, '')}/rest/v1/${encodeURIComponent(table || 'bakehouse_store')}?id=eq.${encodeURIComponent(rowId || 'kg-bakehouse')}&select=data,updated_at`;
+          const res = await fetch(endpoint, {
+            headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
+            cache: 'no-store'
+          });
+          if (!res.ok) throw new Error(`Supabase GET failed (${res.status})`);
+          const rows = await res.json();
+          if (rows && rows.length && rows[0].data) remoteData = rows[0].data;
+        } else if (cloudCfg.provider === 'firebase') {
+          const { dbUrl, path, authToken } = cloudCfg.firebase;
+          if (!dbUrl) throw new Error('Missing Firebase DB URL.');
+          addSyncLog('Pulling from Firebase Realtime DB...', 'info');
+          const cleanPath = (path || 'kg-bakehouse').replace(/^\/|\/$/g, '');
+          const endpoint = `${dbUrl.replace(/\/$/, '')}/${cleanPath}.json${authToken ? `?auth=${encodeURIComponent(authToken)}` : ''}`;
+          const res = await fetch(endpoint, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`Firebase GET failed (${res.status})`);
+          remoteData = await res.json();
+        }
+
+        if (remoteData && remoteData.initialized === true) {
+          const remoteTime = Date.parse(remoteData.updatedAt || 0) || 0;
+          const localTime = Date.parse(state.updatedAt || 0) || 0;
+          if (!silent || remoteTime > localTime) {
+            state = normalizeState(remoteData);
+            localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(state));
+            if (!state.products.some(p => p.id === ui.selectedProductId)) {
+              ui.selectedProductId = state.products[0]?.id || null;
+            }
+            renderAll();
+            addSyncLog('Pulled & applied latest cloud data.', 'ok');
+            if (!silent) toast('Pulled latest data from cloud!');
+          } else {
+            addSyncLog('Local data is already up to date.', 'ok');
+          }
+        } else {
+          addSyncLog('Cloud store is empty.', 'warn');
+          if (!silent) toast('Cloud store is empty.');
+        }
+        setSyncStatus('Cloud Synced', 'ok');
+      } catch (err) {
+        console.error('Cloud pull error:', err);
+        addSyncLog(err.message || 'Pull failed', 'err');
+        setSyncStatus('Sync Error', 'error');
+        if (!silent) toast(err.message || 'Cloud pull failed');
+      }
+    }
+
+    // =========================================================================
+    // TAMIL NADU ELECTRICITY (TNPDCL / TNEB 2026 SLABS) & LABOR CALCULATOR
+    // =========================================================================
+    function calcTNPower() {
+      const p = state.power;
+      const units = Math.max(1, parseFloat(p.biMonthlyUnits) || 1);
+      let energy = 0, taxPct = 0, marginal = 0;
+      const slabs = [];
+
+      if (p.tariff === 'domestic') {
+        const list = units <= 500
+          ? [
+              { label: '1 – 200 units (Free)', max: 200, rate: 0 },
+              { label: '201 – 400 units', max: 400, rate: 4.70 },
+              { label: '401 – 500 units', max: 500, rate: 6.30 }
+            ]
+          : [
+              { label: '1 – 100 units (Free)', max: 100, rate: 0 },
+              { label: '101 – 400 units', max: 400, rate: 4.70 },
+              { label: '401 – 500 units', max: 500, rate: 6.30 },
+              { label: '501 – 600 units', max: 600, rate: 8.40 },
+              { label: '601 – 800 units', max: 800, rate: 9.45 },
+              { label: '801 – 1000 units', max: 1000, rate: 10.50 },
+              { label: 'Above 1000 units', max: Infinity, rate: 11.55 }
+            ];
+        let prev = 0;
+        for (const s of list) {
+          if (units > prev) {
+            const u = Math.min(units, s.max) - prev;
+            const cost = u * s.rate;
+            energy += cost;
+            marginal = s.rate;
+            slabs.push({ label: s.label, units: u, rate: s.rate, cost });
+            prev = s.max;
+          }
+        }
+      } else if (p.tariff === 'commercial') {
+        taxPct = 5;
+        const rate = units <= 100 ? 6.65 : 10.45;
+        energy = units * rate;
+        marginal = rate;
+        slabs.push({ label: units <= 100 ? 'All units (≤100u Commercial)' : 'All units (>100u Commercial)', units, rate, cost: energy });
+      } else if (p.tariff === 'cottage') {
+        taxPct = 5;
+        const u1 = Math.min(units, 500);
+        energy += u1 * 4.95;
+        marginal = 4.95;
+        slabs.push({ label: '0 – 500 units', units: u1, rate: 4.95, cost: u1 * 4.95 });
+        if (units > 500) {
+          const u2 = units - 500;
+          energy += u2 * 7.15;
+          marginal = 7.15;
+          slabs.push({ label: 'Above 500 units', units: u2, rate: 7.15, cost: u2 * 7.15 });
+        }
+      } else if (p.tariff === 'industrial') {
+        taxPct = 5;
+        energy = units * 8.25;
+        marginal = 8.25;
+        slabs.push({ label: 'All units (LT-IIIB Industrial)', units, rate: 8.25, cost: energy });
+      } else {
+        const rate = Math.max(0, parseFloat(p.customFlatRate) || 0);
+        energy = units * rate;
+        marginal = rate;
+        slabs.push({ label: 'Custom Flat Rate', units, rate, cost: energy });
+      }
+
+      const tax = energy * (taxPct / 100);
+      const totalBill = energy + tax;
+      const effectiveRate = totalBill / units;
+      const marginalWithTax = marginal * (1 + taxPct / 100);
+      const activeRate = p.rateBasis === 'marginal' ? marginalWithTax : effectiveRate;
+
+      const totalWatts = state.machines.reduce((sum, m) => {
+        const w = parseFloat(m.watts) || 0;
+        const q = Math.max(1, parseFloat(m.qty) || 1);
+        const duty = Math.min(100, Math.max(1, parseFloat(m.dutyPct) || 100)) / 100;
+        return sum + (w * q * duty);
+      }, 0);
+      const totalKw = totalWatts / 1000;
+      const fullLoadHrCost = totalKw * activeRate;
+
+      return { units, slabs, energy, taxPct, tax, totalBill, effectiveRate, marginalWithTax, activeRate, totalWatts, totalKw, fullLoadHrCost };
+    }
+
+    function getLaborRates() {
+      const l = state.labor;
+      let hourly = 0;
+      if (l.mode === 'daily') {
+        hourly = (parseFloat(l.dailyRate) || 0) / Math.max(1, parseFloat(l.dailyHours) || 8);
+      } else if (l.mode === 'monthly') {
+        hourly = (parseFloat(l.monthlySalary) || 0) / Math.max(1, parseFloat(l.monthlyHours) || 200);
+      } else {
+        hourly = parseFloat(l.hourlyRate) || 0;
+      }
+      return { hourly, perMin: hourly / 60 };
+    }
+
+    // =========================================================================
+    // FORMATTING & PRODUCT COSTING ENGINE
+    // =========================================================================
+    function money(n) {
+      const sym = CURRENCIES[state.currency] || '₹';
+      const v = isFinite(n) ? n : 0;
+      return `${sym}${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    function pct(n) { return `${(isFinite(n) ? n : 0).toFixed(1)}%`; }
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function getIngPackPrices(ing) {
+      if (ing.pricingMode === 'volatile') {
+        const min = Math.max(0, parseFloat(ing.minPrice) || 0);
+        const max = Math.max(min, parseFloat(ing.maxPrice) || min);
+        const today = Math.max(0, parseFloat(ing.todayPrice ?? ing.fixedPrice) || (min + max) / 2);
+        return { min, avg: (min + max) / 2, max, today, isVolatile: max > min };
+      }
+      const p = Math.max(0, parseFloat(ing.fixedPrice) || 0);
+      return { min: p, avg: p, max: p, today: p, isVolatile: false };
+    }
+
+    function getIngBaseBand(ing) {
+      const sys = UNIT_SYSTEM[ing.type];
+      if (!sys) return { min: 0, avg: 0, max: 0, today: 0, isVolatile: false };
+      const baseQty = (parseFloat(ing.packQty) || 0) * (sys.units[ing.packUnit] || 1);
+      if (baseQty <= 0) return { min: 0, avg: 0, max: 0, today: 0, isVolatile: false };
+      const pp = getIngPackPrices(ing);
+      return {
+        min: pp.min / baseQty,
+        avg: pp.avg / baseQty,
+        max: pp.max / baseQty,
+        today: pp.today / baseQty,
+        isVolatile: pp.isVolatile
+      };
+    }
+
+    function calcProduct(prod) {
+      const vmode = state.volatileMode || 'today';
+      const scale = Math.max(0.01, parseFloat(prod.scale) || 1);
+      const scaledYield = Math.max(1, (parseFloat(prod.yieldQty) || 1) * scale);
+      let hasVolatile = false;
+      const ingTotals = { min: 0, avg: 0, max: 0, today: 0 };
+
+      const lines = (prod.ingredients || []).map((row, idx) => {
+        const ing = state.ingredients.find(i => i.id === row.ingredientId);
+        if (!ing) return null;
+        const sys = UNIT_SYSTEM[ing.type];
+        const qty = (parseFloat(row.qty) || 0) * scale;
+        const baseQty = qty * (sys.units[row.unit] || 1);
+        const band = getIngBaseBand(ing);
+        if (band.isVolatile) hasVolatile = true;
+        const cMin = baseQty * band.min;
+        const cAvg = baseQty * band.avg;
+        const cMax = baseQty * band.max;
+        const cToday = baseQty * band.today;
+        ingTotals.min += cMin; ingTotals.avg += cAvg; ingTotals.max += cMax; ingTotals.today += cToday;
+        const active = vmode === 'min' ? cMin : vmode === 'max' ? cMax : vmode === 'avg' ? cAvg : cToday;
+        return { idx, ing, row, qty, active, isVolatile: band.isVolatile };
+      }).filter(Boolean);
+
+      const power = calcTNPower();
+      let batchKwh = 0;
+      const macLines = [];
+      if (prod.powerMode === 'allover') {
+        const mins = (parseFloat(prod.allOverMinutes) || 0) * scale;
+        batchKwh = power.totalKw * (mins / 60);
+      } else {
+        (prod.machineUsage || []).forEach((mu, idx) => {
+          const mac = state.machines.find(m => m.id === mu.machineId);
+          if (!mac) return;
+          const mins = (parseFloat(mu.minutes) || 0) * scale;
+          const effWatts = (parseFloat(mac.watts) || 0) * Math.max(1, parseFloat(mac.qty) || 1) * (Math.min(100, Math.max(1, parseFloat(mac.dutyPct) || 100)) / 100);
+          const kwh = (effWatts / 1000) * (mins / 60);
+          batchKwh += kwh;
+          macLines.push({ idx, mac, mu, mins, kwh, cost: kwh * power.activeRate });
+        });
+      }
+      const elecCost = batchKwh * power.activeRate;
+
+      const lab = getLaborRates();
+      const laborCost = ((parseFloat(prod.laborMinutes) || 0) * scale) * lab.perMin;
+      const pkgCost = (parseFloat(prod.packagingPerBatch) || 0) * scale;
+      const wastePct = Math.max(0, parseFloat(prod.wastePct) || 0);
+      const nonIng = elecCost + laborCost + pkgCost;
+
+      const batchCost = {
+        min: ingTotals.min * (1 + wastePct / 100) + nonIng,
+        avg: ingTotals.avg * (1 + wastePct / 100) + nonIng,
+        max: ingTotals.max * (1 + wastePct / 100) + nonIng,
+        today: ingTotals.today * (1 + wastePct / 100) + nonIng
+      };
+      const unitCost = {
+        min: batchCost.min / scaledYield,
+        avg: batchCost.avg / scaledYield,
+        max: batchCost.max / scaledYield,
+        today: batchCost.today / scaledYield
+      };
+
+      const activeIng = ingTotals[vmode];
+      const activeWaste = activeIng * (wastePct / 100);
+      const activeBatchCost = batchCost[vmode];
+      const activeUnitCost = unitCost[vmode];
+
+      const targetM = Math.min(95, Math.max(0, parseFloat(prod.targetMarginPct) || 0));
+      const denom = Math.max(0.05, 1 - targetM / 100);
+      const sellPrice = prod.pricingMode === 'margin'
+        ? activeUnitCost / denom
+        : Math.max(0, parseFloat(prod.customSellingPrice) || 0);
+
+      const safePrice = prod.pricingMode === 'margin' ? unitCost.max / denom : unitCost.max / 0.75;
+      const gstPct = Math.max(0, parseFloat(prod.gstPct) || 0);
+      const gstPrice = prod.gstEnabled ? sellPrice * (1 + gstPct / 100) : sellPrice;
+
+      const profit = {
+        best: sellPrice - unitCost.min,
+        today: sellPrice - unitCost.today,
+        worst: sellPrice - unitCost.max,
+        active: sellPrice - activeUnitCost
+      };
+      const margin = {
+        best: sellPrice > 0 ? (profit.best / sellPrice) * 100 : 0,
+        today: sellPrice > 0 ? (profit.today / sellPrice) * 100 : 0,
+        worst: sellPrice > 0 ? (profit.worst / sellPrice) * 100 : 0,
+        active: sellPrice > 0 ? (profit.active / sellPrice) * 100 : 0
+      };
+      const markup = activeUnitCost > 0 ? (profit.active / activeUnitCost) * 100 : 0;
+
+      return {
+        scale, scaledYield, hasVolatile, lines, macLines,
+        activeIng, activeWaste, batchKwh, elecCost, laborCost, pkgCost,
+        tnRate: power.activeRate, batchCost, unitCost, activeBatchCost, activeUnitCost,
+        sellPrice, safePrice, gstPrice, profit, margin, markup,
+        batchRevenue: sellPrice * scaledYield,
+        batchProfit: profit.active * scaledYield,
+        spread: unitCost.max - unitCost.min
+      };
+    }
+
+    // =========================================================================
+    // UI HELPERS (TOAST, CONFIRM, HASH ROUTING)
+    // =========================================================================
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function confirmAction(title, msg, onOk) {
+      const m = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent = msg;
+      m.classList.add('open');
+      const ok = document.getElementById('confirmOk');
+      const cancel = document.getElementById('confirmCancel');
+      const close = () => { m.classList.remove('open'); ok.onclick = null; cancel.onclick = null; };
+      ok.onclick = () => { close(); onOk(); };
+      cancel.onclick = close;
+    }
+
+    function navigateToTab(tab, updateHash = true) {
+      const target = VALID_TABS.includes(tab) ? tab : 'pantry';
+      ui.activeTab = target;
+      if (updateHash && window.location.hash !== `#${target}`) {
+        window.location.hash = `#${target}`;
+      }
+      renderAll();
+    }
+
+    function syncTabFromHash() {
+      const h = (window.location.hash || '').replace('#', '').toLowerCase();
+      if (VALID_TABS.includes(h)) {
+        ui.activeTab = h;
+      } else {
+        ui.activeTab = 'pantry';
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      document.getElementById('globalCurrency').value = state.currency;
+      document.getElementById('globalVMode').value = state.volatileMode;
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.activeTab));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${ui.activeTab}`));
+
+      if (ui.activeTab === 'pantry') renderPantry();
+      if (ui.activeTab === 'products') renderProducts();
+      if (ui.activeTab === 'overheads') renderOverheads();
+      if (ui.activeTab === 'dashboard') renderDashboard();
+      if (ui.activeTab === 'sync') renderSyncTab();
+    }
+
+    function loadSampleWithConfirm() {
+      const doLoad = () => {
+        state = createSampleDessertMenu();
+        ui.selectedProductId = state.products[0]?.id || null;
+        persistLocal();
+        renderAll();
+        toast('Sample dessert menu loaded!');
+      };
+      if (state.ingredients.length || state.products.length) {
+        confirmAction('Load Sample Dessert Menu', 'Replace your current Pantry and Products with sample dessert items?', doLoad);
+      } else {
+        doLoad();
+      }
+    }
+
+    // =========================================================================
+    // TAB 1: PANTRY (#pantry)
+    // =========================================================================
+    function renderPantry() {
+      const el = document.getElementById('tab-pantry');
+      if (!state.ingredients.length) {
+        el.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-title">Your Pantry is clean and empty</div>
+            <p class="empty-desc">Add solids (g, kg, oz, lb), liquids (ml, L, cup, tbsp), and count/pcs items (eggs, coconuts, trays) with Fixed or Volatile daily range pricing.</p>
+            <div class="row" style="justify-content:center;">
+              <button class="btn btn-primary" id="emptyAddIngBtn">+ Add Your First Item</button>
+              <button class="btn" id="emptySampleIngBtn">Load Sample Dessert Menu</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('emptyAddIngBtn').onclick = () => { ui.quickAddToProduct = false; openIngModal(); };
+        document.getElementById('emptySampleIngBtn').onclick = loadSampleWithConfirm;
+        return;
+      }
+
+      const q = ui.pantrySearch.toLowerCase().trim();
+      const rows = state.ingredients.filter(i => {
+        const matchType = ui.pantryFilter === 'All' || (ui.pantryFilter === 'Volatile' ? i.pricingMode === 'volatile' : i.type === ui.pantryFilter);
+        return matchType && (!q || i.name.toLowerCase().includes(q));
+      });
+
+      el.innerHTML = `
+        <div class="card stack">
+          <div class="card-header" style="margin-bottom:0;">
+            <div>
+              <div class="card-title">Ingredient Pantry (${state.ingredients.length})</div>
+              <div class="card-sub">Adjust volatile daily market rates inline with 1 click.</div>
+            </div>
+            <button class="btn btn-primary" id="addIngBtn">+ Add Ingredient</button>
+          </div>
+
+          <div class="row-between">
+            <input class="input" id="pantrySearch" value="${esc(ui.pantrySearch)}" placeholder="Search ingredients..." style="max-width:320px;" />
+            <div class="segmented">
+              ${['All', 'Solid', 'Liquid', 'Count', 'Volatile'].map(f => `<button class="seg-btn ${ui.pantryFilter === f ? 'active' : ''}" data-pfilter="${f}">${f}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ingredient</th>
+                  <th>Category</th>
+                  <th class="text-right">Pack</th>
+                  <th class="text-right">Price / Today's Rate</th>
+                  <th class="text-right">Normalized Cost</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.length === 0 ? `<tr><td colspan="6" class="small muted" style="text-align:center; padding:24px;">No matching ingredients.</td></tr>` : rows.map(ing => {
+                  const sys = UNIT_SYSTEM[ing.type];
+                  const pp = getIngPackPrices(ing);
+                  const band = getIngBaseBand(ing);
+                  const normVal = band.today * sys.normFactor;
+                  const step = (pp.max - pp.min) >= 40 ? 5 : 1;
+                  const typeBadge = ing.type === 'Solid' ? 'badge-solid' : ing.type === 'Liquid' ? 'badge-liquid' : 'badge-count';
+                  return `
+                    <tr>
+                      <td><strong>${esc(ing.name)}</strong> ${pp.isVolatile ? '<span class="badge badge-volatile">Volatile</span>' : ''}</td>
+                      <td><span class="badge ${typeBadge}">${ing.type}</span></td>
+                      <td class="text-right">${ing.packQty} ${ing.packUnit}</td>
+                      <td class="text-right">
+                        ${pp.isVolatile ? `
+                          <div class="row" style="justify-content:flex-end; gap:4px;">
+                            <button class="btn btn-xs" data-step-id="${ing.id}" data-step="${-step}">−</button>
+                            <input class="input input-sm text-right" style="width:74px;" type="number" step="any" min="0" data-inline-today="${ing.id}" value="${pp.today}" />
+                            <button class="btn btn-xs" data-step-id="${ing.id}" data-step="${step}">+</button>
+                          </div>
+                          <div class="small muted" style="margin-top:2px;">Range: ${money(pp.min)} – ${money(pp.max)}</div>
+                        ` : `<strong>${money(pp.today)}</strong>`}
+                      </td>
+                      <td class="text-right"><strong style="color:var(--profit);">${money(normVal)}</strong> <span class="small muted">/ ${sys.normLabel}</span></td>
+                      <td class="text-right">
+                        <button class="btn btn-xs" data-edit-ing="${ing.id}">Edit</button>
+                        <button class="btn btn-xs btn-danger" data-del-ing="${ing.id}">Delete</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('addIngBtn').onclick = () => { ui.quickAddToProduct = false; openIngModal(); };
+      document.getElementById('pantrySearch').oninput = e => { ui.pantrySearch = e.target.value; renderPantry(); };
+      el.querySelectorAll('[data-pfilter]').forEach(b => b.onclick = () => { ui.pantryFilter = b.dataset.pfilter; renderPantry(); });
+      el.querySelectorAll('[data-step-id]').forEach(b => b.onclick = () => {
+        const ing = state.ingredients.find(i => i.id === b.dataset.stepId);
+        if (!ing) return;
+        ing.todayPrice = Math.max(0, (parseFloat(ing.todayPrice ?? ing.fixedPrice) || 0) + parseFloat(b.dataset.step));
+        persistLocal(); renderPantry();
+      });
+      el.querySelectorAll('[data-inline-today]').forEach(inp => inp.onchange = e => {
+        const ing = state.ingredients.find(i => i.id === inp.dataset.inlineToday);
+        if (!ing) return;
+        ing.todayPrice = Math.max(0, parseFloat(e.target.value) || 0);
+        persistLocal(); renderPantry();
+      });
+      el.querySelectorAll('[data-edit-ing]').forEach(b => b.onclick = () => {
+        const ing = state.ingredients.find(i => i.id === b.dataset.editIng);
+        if (ing) { ui.quickAddToProduct = false; openIngModal(ing); }
+      });
+      el.querySelectorAll('[data-del-ing]').forEach(b => b.onclick = () => {
+        const ing = state.ingredients.find(i => i.id === b.dataset.delIng);
+        if (!ing) return;
+        confirmAction('Delete Ingredient', `Remove "${ing.name}" from Pantry?`, () => {
+          state.ingredients = state.ingredients.filter(i => i.id !== ing.id);
+          state.products.forEach(p => { p.ingredients = p.ingredients.filter(r => r.ingredientId !== ing.id); });
+          persistLocal(); renderPantry(); toast('Ingredient deleted');
+        });
+      });
+    }
+
+    // =========================================================================
+    // TAB 2: PRODUCTS (#products)
+    // =========================================================================
+    function createNewProduct() {
+      const p = {
+        id: 'p_' + Date.now(),
+        name: 'New Bakery Product',
+        category: 'Desserts',
+        yieldQty: 12,
+        scale: 1,
+        wastePct: state.labor.defaultWastePct ?? 3,
+        packagingPerBatch: state.labor.defaultPkgPerBatch ?? 50,
+        ingredients: [],
+        powerMode: 'machines',
+        machineUsage: [],
+        allOverMinutes: 30,
+        laborMinutes: 25,
+        pricingMode: 'margin',
+        targetMarginPct: 45,
+        customSellingPrice: 50,
+        gstEnabled: false,
+        gstPct: 5
+      };
+      state.products.unshift(p);
+      ui.selectedProductId = p.id;
+      persistLocal();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const el = document.getElementById('tab-products');
+      if (!state.products.length) {
+        el.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-title">No products in your menu yet</div>
+            <p class="empty-desc">Create your first recipe to calculate ingredient costs, Tamil Nadu electricity usage, minimal labor, and profit margins.</p>
+            <div class="row" style="justify-content:center;">
+              <button class="btn btn-primary" id="emptyAddProdBtn">+ Add Your First Item</button>
+              <button class="btn" id="emptySampleProdBtn">Load Sample Dessert Menu</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('emptyAddProdBtn').onclick = createNewProduct;
+        document.getElementById('emptySampleProdBtn').onclick = loadSampleWithConfirm;
+        return;
+      }
+
+      const prod = state.products.find(p => p.id === ui.selectedProductId) || state.products[0];
+      ui.selectedProductId = prod.id;
+      const m = calcProduct(prod);
+      const sym = CURRENCIES[state.currency] || '₹';
+
+      // Donut SVG
+      const segs = [
+        { label: 'Ingredients', val: m.activeIng, color: '#B85B37' },
+        { label: 'Electricity', val: m.elecCost, color: '#0369A1' },
+        { label: 'Labor', val: m.laborCost, color: '#6B21A8' },
+        { label: 'Pkg & Waste', val: m.pkgCost + m.activeWaste, color: '#8C7A6B' }
+      ];
+      const totalChart = segs.reduce((s, x) => s + x.val, 0) || 1;
+      const r = 50, c = 2 * Math.PI * r;
+      let off = 0;
+      const circles = segs.map(s => {
+        const dash = `${(s.val / totalChart) * c} ${c}`;
+        const cur = -off;
+        off += (s.val / totalChart) * c;
+        return `<circle cx="65" cy="65" r="${r}" fill="transparent" stroke="${s.color}" stroke-width="18" stroke-dasharray="${dash}" stroke-dashoffset="${cur}" transform="rotate(-90 65 65)"/>`;
+      }).join('');
+
+      // Volatility range marker position (0% = min, 100% = max)
+      const volPos = m.spread > 0
+        ? Math.min(100, Math.max(0, ((m.unitCost.today - m.unitCost.min) / m.spread) * 100))
+        : 50;
+
+      el.innerHTML = `
+        <div class="split-layout">
+          <aside class="card stack no-print" style="padding:15px;">
+            <div class="row-between">
+              <div class="card-title">Menu (${state.products.length})</div>
+              <button class="btn btn-primary btn-sm" id="addProdBtn">+ New</button>
+            </div>
+            <div class="stack" style="gap:8px; max-height:70vh; overflow-y:auto;">
+              ${state.products.map(p => {
+                const pm = calcProduct(p);
+                const active = p.id === prod.id;
+                return `
+                  <div class="prod-item ${active ? 'active' : ''}" data-sel-prod="${p.id}">
+                    <div class="row-between" style="flex-wrap:nowrap;">
+                      <strong style="font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(p.name)}</strong>
+                      <span class="badge ${pm.margin.active >= 35 ? 'badge-profit' : pm.margin.active >= 20 ? 'badge-volatile' : 'badge-danger'}">${pct(pm.margin.active)}</span>
+                    </div>
+                    <div class="row-between small muted" style="margin-top:5px;">
+                      <span>Cost: <strong>${money(pm.activeUnitCost)}</strong></span>
+                      <span>Sell: <strong style="color:var(--profit);">${money(pm.sellPrice)}</strong></span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </aside>
+
+          <div class="stack">
+            <!-- Product Basics -->
+            <div class="card stack">
+              <div class="row-between">
+                <div style="flex:1; min-width:200px;">
+                  <label class="label">Product Name</label>
+                  <input class="input" id="pName" value="${esc(prod.name)}" style="font-size:16px; font-weight:700;" />
+                </div>
+                <div class="row no-print" style="margin-top:16px;">
+                  <button class="btn btn-sm" id="printProdBtn">Print Cost Sheet</button>
+                  <button class="btn btn-sm" id="dupProdBtn">Duplicate</button>
+                  <button class="btn btn-sm btn-danger" id="delProdBtn">Delete</button>
+                </div>
+              </div>
+
+              <div class="grid grid-4">
+                <div>
+                  <label class="label">Category</label>
+                  <select class="select" id="pCat">
+                    ${CATEGORIES.map(cat => `<option value="${cat}" ${prod.category === cat ? 'selected' : ''}>${cat}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="label">Batch Yield (pcs)</label>
+                  <input class="input" id="pYield" type="number" min="1" step="1" value="${prod.yieldQty}" />
+                </div>
+                <div>
+                  <label class="label">Batch Scale (${Number(m.scaledYield.toFixed(1))} pcs)</label>
+                  <div class="row" style="gap:4px;">
+                    ${[0.5, 1, 2, 3].map(s => `<button class="btn btn-xs ${Number(prod.scale) === s ? 'btn-primary' : ''}" data-scale="${s}">${s}x</button>`).join('')}
+                    <input class="input input-sm text-right" id="pScale" type="number" min="0.1" step="0.1" value="${prod.scale}" style="width:52px;" />
+                  </div>
+                </div>
+                <div>
+                  <label class="label">Waste / Shrinkage %</label>
+                  <input class="input" id="pWaste" type="number" min="0" max="50" step="0.5" value="${prod.wastePct}" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Live KPIs -->
+            <div class="grid grid-4">
+              <div class="kpi">
+                <div class="kpi-label">Unit Cost</div>
+                <div class="kpi-val">${money(m.activeUnitCost)}</div>
+                <div class="kpi-sub">Batch Cost: ${money(m.activeBatchCost)}</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">Selling Price</div>
+                <div class="kpi-val" style="color:var(--accent);">${money(m.sellPrice)}</div>
+                <div class="kpi-sub">${prod.gstEnabled ? `Incl. ${prod.gstPct}% GST: ${money(m.gstPrice)}` : `Batch Rev: ${money(m.batchRevenue)}`}</div>
+              </div>
+              <div class="kpi profit">
+                <div class="kpi-label">Profit / Unit</div>
+                <div class="kpi-val">${money(m.profit.active)}</div>
+                <div class="kpi-sub">Batch Profit: ${money(m.batchProfit)}</div>
+              </div>
+              <div class="kpi profit">
+                <div class="kpi-label">Margin / Markup</div>
+                <div class="kpi-val">${pct(m.margin.active)}</div>
+                <div class="kpi-sub">Markup: ${pct(m.markup)}</div>
+              </div>
+            </div>
+
+            <!-- Recipe Ingredients -->
+            <div class="card stack">
+              <div class="row-between">
+                <div>
+                  <div class="card-title">Recipe Ingredients</div>
+                  <div class="card-sub">Compatible units auto-convert from your Pantry.</div>
+                </div>
+                <div class="row no-print">
+                  <select class="select select-sm" id="addIngSel" style="width:200px;">
+                    <option value="">+ Pick from Pantry...</option>
+                    ${state.ingredients.map(i => `<option value="${i.id}">${esc(i.name)} (${i.type})</option>`).join('')}
+                  </select>
+                  <button class="btn btn-primary btn-sm" id="addIngRowBtn">Add</button>
+                  <button class="btn btn-sm" id="quickIngBtn">+ New</button>
+                </div>
+              </div>
+
+              ${m.lines.length === 0 ? `<p class="small muted" style="text-align:center; padding:14px 0;">No ingredients added to this recipe yet.</p>` : `
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Ingredient</th>
+                        <th class="text-right">Qty</th>
+                        <th>Unit</th>
+                        <th class="text-right">Line Cost</th>
+                        <th class="no-print"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${m.lines.map(li => {
+                        const units = Object.keys(UNIT_SYSTEM[li.ing.type].units);
+                        return `
+                          <tr>
+                            <td><strong>${esc(li.ing.name)}</strong> ${li.isVolatile ? '<span class="badge badge-volatile">Volatile</span>' : ''}</td>
+                            <td class="text-right"><input class="input input-sm text-right" style="width:80px;" type="number" step="any" min="0" data-iqty="${li.idx}" value="${li.row.qty}" /></td>
+                            <td>
+                              <select class="select select-sm" style="width:104px;" data-iunit="${li.idx}">
+                                ${units.map(u => `<option value="${u}" ${li.row.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
+                              </select>
+                            </td>
+                            <td class="text-right"><strong>${money(li.active)}</strong></td>
+                            <td class="text-right no-print"><button class="btn btn-xs" data-idel="${li.idx}">✕</button></td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+
+            <!-- Power & Labor -->
+            <div class="grid grid-2">
+              <div class="card stack">
+                <div class="row-between">
+                  <div>
+                    <div class="card-title">Per-Batch Electricity</div>
+                    <div class="card-sub">TN Rate: ${money(m.tnRate)}/kWh &bull; ${m.batchKwh.toFixed(2)} kWh (${money(m.elecCost)})</div>
+                  </div>
+                  <div class="segmented no-print">
+                    <button class="seg-btn ${prod.powerMode !== 'allover' ? 'active' : ''}" data-pmode="machines">Per-Machine</button>
+                    <button class="seg-btn ${prod.powerMode === 'allover' ? 'active' : ''}" data-pmode="allover">All-Over Watts</button>
+                  </div>
+                </div>
+
+                ${prod.powerMode === 'allover' ? `
+                  <div>
+                    <label class="label">Batch Runtime (minutes)</label>
+                    <input class="input" id="pAllOverMins" type="number" min="0" step="5" value="${prod.allOverMinutes || 0}" />
+                    <p class="small muted" style="margin-top:6px;">Uses All-Over Total Connected Wattage × runtime at your active TN slab rate.</p>
+                  </div>
+                ` : `
+                  <div class="row no-print">
+                    <select class="select select-sm" id="addMacSel" style="flex:1;">
+                      <option value="">+ Add Machine from Overheads...</option>
+                      ${state.machines.map(mac => `<option value="${mac.id}">${esc(mac.name)} (${mac.watts}W × ${mac.qty || 1})</option>`).join('')}
+                    </select>
+                    <button class="btn btn-dark btn-sm" id="addMacRowBtn">Add</button>
+                  </div>
+                  ${m.macLines.length === 0 ? `<p class="small muted">No machines added yet. Register appliances in the Overheads tab.</p>` : `
+                    <div class="stack" style="gap:8px;">
+                      ${m.macLines.map(ml => `
+                        <div class="row-between" style="padding:8px 10px; background:var(--bg); border:1px solid var(--border); border-radius:9px;">
+                          <div>
+                            <strong class="small">${esc(ml.mac.name)}</strong>
+                            <div class="small muted">${ml.mac.watts}W &bull; ${money(ml.cost)}</div>
+                          </div>
+                          <div class="row" style="gap:6px;">
+                            <input class="input input-sm text-right" style="width:66px;" type="number" min="0" step="5" data-mmins="${ml.idx}" value="${ml.mu.minutes}" />
+                            <span class="small muted">min</span>
+                            <button class="btn btn-xs no-print" data-mdel="${ml.idx}">✕</button>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  `}
+                `}
+              </div>
+
+              <div class="card stack">
+                <div>
+                  <div class="card-title">Labor &amp; Packaging</div>
+                  <div class="card-sub">Labor: ${money(m.laborCost)} &bull; Packaging: ${money(m.pkgCost)} &bull; Waste: ${money(m.activeWaste)}</div>
+                </div>
+                <div class="grid grid-2">
+                  <div>
+                    <label class="label">Active Labor (minutes)</label>
+                    <input class="input" id="pLaborMins" type="number" min="0" step="5" value="${prod.laborMinutes}" />
+                  </div>
+                  <div>
+                    <label class="label">Packaging / Batch (${sym})</label>
+                    <input class="input" id="pPkgBatch" type="number" min="0" step="any" value="${prod.packagingPerBatch}" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pricing, Volatility & Donut -->
+            <div class="grid grid-2">
+              <div class="card stack">
+                <div class="row-between">
+                  <div class="card-title">Pricing &amp; GST</div>
+                  <div class="segmented no-print">
+                    <button class="seg-btn ${prod.pricingMode === 'margin' ? 'active' : ''}" data-prmode="margin">Target Margin %</button>
+                    <button class="seg-btn ${prod.pricingMode === 'price' ? 'active' : ''}" data-prmode="price">Custom Price</button>
+                  </div>
+                </div>
+
+                ${prod.pricingMode === 'margin' ? `
+                  <div>
+                    <label class="label">Target Profit Margin (%)</label>
+                    <input class="input" id="pTargetMargin" type="number" min="0" max="95" step="0.5" value="${prod.targetMarginPct}" />
+                  </div>
+                ` : `
+                  <div>
+                    <label class="label">Custom Selling Price / Unit (${sym})</label>
+                    <input class="input" id="pCustomPrice" type="number" min="0" step="any" value="${prod.customSellingPrice}" />
+                  </div>
+                `}
+
+                <div class="row-between" style="padding-top:8px; border-top:1px solid var(--border);">
+                  <label class="row small" style="cursor:pointer;">
+                    <input type="checkbox" id="pGstToggle" ${prod.gstEnabled ? 'checked' : ''} />
+                    <strong>Include Tax / GST</strong>
+                  </label>
+                  <div class="row" style="gap:6px;">
+                    <input class="input input-sm text-right" id="pGstPct" type="number" min="0" max="50" step="0.5" value="${prod.gstPct}" style="width:68px;" ${prod.gstEnabled ? '' : 'disabled'} />
+                    <span class="small muted">%</span>
+                  </div>
+                </div>
+
+                ${m.hasVolatile ? `
+                  <div style="background:var(--warn-soft); border:1px solid #FDE68A; border-radius:10px; padding:12px;" class="stack">
+                    <div class="row-between small">
+                      <strong style="color:var(--warn);">Volatility Sensitivity &amp; Safe Pricing</strong>
+                      <span class="muted">Spread: ±${money(m.spread)}/pc</span>
+                    </div>
+                    <div class="vol-bar-track" title="Today's cost position between Best and Worst">
+                      <div class="vol-bar-marker" style="left:${volPos}%;"></div>
+                    </div>
+                    <div class="grid grid-3" style="gap:8px; text-align:center;">
+                      <div style="background:#fff; padding:8px; border-radius:8px;">
+                        <div class="small muted">Best (Min)</div>
+                        <strong>${money(m.unitCost.min)}</strong>
+                        <div class="small" style="color:var(--profit); font-weight:700;">${pct(m.margin.best)}</div>
+                      </div>
+                      <div style="background:#fff; padding:8px; border-radius:8px;">
+                        <div class="small muted">Today</div>
+                        <strong>${money(m.unitCost.today)}</strong>
+                        <div class="small" style="font-weight:700;">${pct(m.margin.today)}</div>
+                      </div>
+                      <div style="background:#fff; padding:8px; border-radius:8px;">
+                        <div class="small muted">Worst (Max)</div>
+                        <strong>${money(m.unitCost.max)}</strong>
+                        <div class="small" style="color:${m.margin.worst < 20 ? 'var(--danger)' : 'var(--ink)'}; font-weight:700;">${pct(m.margin.worst)}</div>
+                      </div>
+                    </div>
+                    ${m.margin.worst < 20 ? `
+                      <div class="row-between" style="background:var(--danger-soft); padding:8px 10px; border-radius:8px;">
+                        <span class="small" style="color:var(--danger); font-weight:600;">Worst-case margin &lt; 20%</span>
+                        <button class="btn btn-xs btn-danger" id="applySafePriceBtn">Apply Safe Price (${money(m.safePrice)})</button>
+                      </div>
+                    ` : ''}
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="card">
+                <div class="card-title" style="margin-bottom:14px;">Cost Composition Donut</div>
+                <div class="row" style="gap:20px; align-items:center;">
+                  <svg viewBox="0 0 130 130" width="130" height="130" style="flex-shrink:0;">
+                    ${circles}
+                    <text x="65" y="63" text-anchor="middle" font-size="13" font-weight="700" fill="#2A1F17">${money(m.activeBatchCost)}</text>
+                    <text x="65" y="77" text-anchor="middle" font-size="9" fill="#6F5E50">BATCH COST</text>
+                  </svg>
+                  <div class="stack" style="gap:8px; flex:1; min-width:140px;">
+                    ${segs.map(s => `
+                      <div class="row-between small">
+                        <span class="row" style="gap:6px;"><span style="width:10px; height:10px; border-radius:3px; background:${s.color}; display:inline-block;"></span>${s.label}</span>
+                        <strong>${money(s.val)}</strong>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Bindings
+      document.getElementById('addProdBtn').onclick = createNewProduct;
+      el.querySelectorAll('[data-sel-prod]').forEach(x => x.onclick = () => { ui.selectedProductId = x.dataset.selProd; renderProducts(); });
+      document.getElementById('printProdBtn').onclick = () => window.print();
+      document.getElementById('pName').oninput = e => { prod.name = e.target.value; persistLocal(); };
+      document.getElementById('pCat').onchange = e => { prod.category = e.target.value; persistLocal(); renderProducts(); };
+      document.getElementById('pYield').onchange = e => { prod.yieldQty = Math.max(1, parseFloat(e.target.value) || 1); persistLocal(); renderProducts(); };
+      document.getElementById('pScale').onchange = e => { prod.scale = Math.max(0.1, parseFloat(e.target.value) || 1); persistLocal(); renderProducts(); };
+      el.querySelectorAll('[data-scale]').forEach(b => b.onclick = () => { prod.scale = parseFloat(b.dataset.scale); persistLocal(); renderProducts(); });
+      document.getElementById('pWaste').onchange = e => { prod.wastePct = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderProducts(); };
+
+      document.getElementById('dupProdBtn').onclick = () => {
+        const copy = JSON.parse(JSON.stringify(prod));
+        copy.id = 'p_' + Date.now();
+        copy.name = prod.name + ' (Copy)';
+        state.products.push(copy);
+        ui.selectedProductId = copy.id;
+        persistLocal(); renderProducts(); toast('Product duplicated');
+      };
+      document.getElementById('delProdBtn').onclick = () => {
+        confirmAction('Delete Product', `Delete "${prod.name}"?`, () => {
+          state.products = state.products.filter(x => x.id !== prod.id);
+          ui.selectedProductId = state.products[0]?.id || null;
+          persistLocal(); renderProducts(); toast('Product deleted');
+        });
+      };
+
+      document.getElementById('addIngRowBtn').onclick = () => {
+        const id = document.getElementById('addIngSel').value;
+        const ing = state.ingredients.find(i => i.id === id);
+        if (!ing) return;
+        prod.ingredients.push({ ingredientId: ing.id, qty: ing.type === 'Count' ? 2 : 100, unit: UNIT_SYSTEM[ing.type].base });
+        persistLocal(); renderProducts();
+      };
+      document.getElementById('quickIngBtn').onclick = () => { ui.quickAddToProduct = true; openIngModal(); };
+      el.querySelectorAll('[data-iqty]').forEach(i => i.onchange = e => { prod.ingredients[+i.dataset.iqty].qty = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderProducts(); });
+      el.querySelectorAll('[data-iunit]').forEach(s => s.onchange = e => { prod.ingredients[+s.dataset.iunit].unit = e.target.value; persistLocal(); renderProducts(); });
+      el.querySelectorAll('[data-idel]').forEach(b => b.onclick = () => { prod.ingredients.splice(+b.dataset.idel, 1); persistLocal(); renderProducts(); });
+
+      el.querySelectorAll('[data-pmode]').forEach(b => b.onclick = () => { prod.powerMode = b.dataset.pmode; persistLocal(); renderProducts(); });
+      const allOver = document.getElementById('pAllOverMins');
+      if (allOver) allOver.onchange = e => { prod.allOverMinutes = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderProducts(); };
+      const addMacBtn = document.getElementById('addMacRowBtn');
+      if (addMacBtn) {
+        addMacBtn.onclick = () => {
+          const mid = document.getElementById('addMacSel').value;
+          const mac = state.machines.find(x => x.id === mid);
+          if (!mac) return;
+          prod.machineUsage.push({ machineId: mac.id, minutes: mac.defaultMins || 30 });
+          persistLocal(); renderProducts();
+        };
+      }
+      el.querySelectorAll('[data-mmins]').forEach(i => i.onchange = e => { prod.machineUsage[+i.dataset.mmins].minutes = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderProducts(); });
+      el.querySelectorAll('[data-mdel]').forEach(b => b.onclick = () => { prod.machineUsage.splice(+b.dataset.mdel, 1); persistLocal(); renderProducts(); });
+
+      document.getElementById('pLaborMins').onchange = e => { prod.laborMinutes = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderProducts(); };
+      document.getElementById('pPkgBatch').onchange = e => { prod.packagingPerBatch = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderProducts(); };
+
+      el.querySelectorAll('[data-prmode]').forEach(b => b.onclick = () => { prod.pricingMode = b.dataset.prmode; persistLocal(); renderProducts(); });
+      const tm = document.getElementById('pTargetMargin');
+      if (tm) tm.onchange = e => { prod.targetMarginPct = Math.min(95, Math.max(0, parseFloat(e.target.value) || 0)); persistLocal(); renderProducts(); };
+      const cp = document.getElementById('pCustomPrice');
+      if (cp) cp.onchange = e => { prod.customSellingPrice = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderProducts(); };
+      document.getElementById('pGstToggle').onchange = e => { prod.gstEnabled = e.target.checked; persistLocal(); renderProducts(); };
+      document.getElementById('pGstPct').onchange = e => { prod.gstPct = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderProducts(); };
+
+      const safeBtn = document.getElementById('applySafePriceBtn');
+      if (safeBtn) {
+        safeBtn.onclick = () => {
+          prod.pricingMode = 'price';
+          prod.customSellingPrice = Number(m.safePrice.toFixed(2));
+          persistLocal(); renderProducts(); toast('Safe price applied');
+        };
+      }
+    }
+
+    // =========================================================================
+    // TAB 3: OVERHEADS (#overheads)
+    // =========================================================================
+    function renderOverheads() {
+      const el = document.getElementById('tab-overheads');
+      const pw = calcTNPower();
+      const lab = getLaborRates();
+      const sym = CURRENCIES[state.currency] || '₹';
+
+      el.innerHTML = `
+        <div class="stack">
+          <div class="grid grid-4">
+            <div class="kpi info">
+              <div class="kpi-label">Active TN Slab Rate</div>
+              <div class="kpi-val">${money(pw.activeRate)} <span class="small">/ kWh</span></div>
+              <div class="kpi-sub">${state.power.rateBasis === 'marginal' ? 'Marginal Slab' : 'Effective Blended'}</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">All-Over Connected Load</div>
+              <div class="kpi-val">${Math.round(pw.totalWatts).toLocaleString()} W</div>
+              <div class="kpi-sub">${pw.totalKw.toFixed(2)} kW across ${state.machines.length} machines</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Full-Load Hourly Cost</div>
+              <div class="kpi-val" style="color:var(--accent);">${money(pw.fullLoadHrCost)} <span class="small">/ hr</span></div>
+              <div class="kpi-sub">Est. Bill: ${money(pw.totalBill)}</div>
+            </div>
+            <div class="kpi profit">
+              <div class="kpi-label">Minimal Labor Rate</div>
+              <div class="kpi-val">${money(lab.hourly)} <span class="small">/ hr</span></div>
+              <div class="kpi-sub">${money(lab.perMin)} per active minute</div>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <!-- Tamil Nadu Electricity Slabs -->
+            <div class="card stack">
+              <div>
+                <div class="card-title">Tamil Nadu Electricity (TNPDCL / TNEB 2026 Slabs)</div>
+                <div class="card-sub">Computes blended &amp; marginal ₹/kWh automatically for all recipes.</div>
+              </div>
+
+              <div>
+                <label class="label">Tariff Category</label>
+                <select class="select" id="tnTariff">
+                  <option value="domestic" ${state.power.tariff === 'domestic' ? 'selected' : ''}>Domestic LT-IA (Bi-Monthly Slabs)</option>
+                  <option value="commercial" ${state.power.tariff === 'commercial' ? 'selected' : ''}>Commercial LT-V (Shops &amp; Bakeries + 5% Tax)</option>
+                  <option value="cottage" ${state.power.tariff === 'cottage' ? 'selected' : ''}>Cottage &amp; Micro Industry LT-IIIA(1) (+ 5% Tax)</option>
+                  <option value="industrial" ${state.power.tariff === 'industrial' ? 'selected' : ''}>LT Industrial LT-IIIB (₹8.25/u + 5% Tax)</option>
+                  <option value="custom" ${state.power.tariff === 'custom' ? 'selected' : ''}>Custom Flat ₹/kWh Override</option>
+                </select>
+              </div>
+
+              <div class="grid grid-2">
+                <div>
+                  <label class="label">Estimated Bi-Monthly / Monthly Units (kWh)</label>
+                  <input class="input" id="tnUnits" type="number" min="1" step="10" value="${state.power.biMonthlyUnits}" />
+                </div>
+                ${state.power.tariff === 'custom' ? `
+                  <div>
+                    <label class="label">Custom Flat Rate (${sym}/kWh)</label>
+                    <input class="input" id="tnCustomRate" type="number" min="0" step="0.1" value="${state.power.customFlatRate}" />
+                  </div>
+                ` : `
+                  <div>
+                    <label class="label">Apply Rate to Recipes</label>
+                    <div class="segmented" style="width:100%;">
+                      <button class="seg-btn ${state.power.rateBasis === 'effective' ? 'active' : ''}" data-rbasis="effective" style="flex:1;">Blended (${money(pw.effectiveRate)})</button>
+                      <button class="seg-btn ${state.power.rateBasis === 'marginal' ? 'active' : ''}" data-rbasis="marginal" style="flex:1;">Marginal (${money(pw.marginalWithTax)})</button>
+                    </div>
+                  </div>
+                `}
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Slab</th><th class="text-right">Units</th><th class="text-right">Rate</th><th class="text-right">Charge</th></tr>
+                  </thead>
+                  <tbody>
+                    ${pw.slabs.map(s => `
+                      <tr>
+                        <td>${s.label}</td>
+                        <td class="text-right">${s.units}</td>
+                        <td class="text-right">${money(s.rate)}</td>
+                        <td class="text-right"><strong>${money(s.cost)}</strong></td>
+                      </tr>
+                    `).join('')}
+                    ${pw.tax > 0 ? `<tr><td colspan="3" class="muted">Electricity Tax (${pw.taxPct}%)</td><td class="text-right"><strong>${money(pw.tax)}</strong></td></tr>` : ''}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Machines Registry & Minimal Labor -->
+            <div class="stack">
+              <div class="card stack">
+                <div class="row-between">
+                  <div>
+                    <div class="card-title">Machines &amp; Wattage Supply Registry</div>
+                    <div class="card-sub">Include Wattage (W), Qty, and Duty Cycle (%).</div>
+                  </div>
+                  <button class="btn btn-primary btn-sm" id="addMachineBtn">+ Add Machine</button>
+                </div>
+
+                <div class="row" style="gap:6px;">
+                  ${MACHINE_PRESETS.map((pr, idx) => `<button class="chip" data-mpreset="${idx}">+ ${pr.name} ${pr.watts}W</button>`).join('')}
+                </div>
+
+                ${state.machines.length === 0 ? `<p class="small muted" style="text-align:center; padding:12px 0;">No machines registered yet. Click a preset chip or "+ Add Machine".</p>` : `
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr><th>Appliance</th><th class="text-right">Watts</th><th class="text-right">Qty</th><th class="text-right">Duty %</th><th></th></tr>
+                      </thead>
+                      <tbody>
+                        ${state.machines.map((mac, idx) => `
+                          <tr>
+                            <td><input class="input input-sm" data-mname="${idx}" value="${esc(mac.name)}" /></td>
+                            <td class="text-right"><input class="input input-sm text-right" style="width:74px;" type="number" min="1" data-mwatts="${idx}" value="${mac.watts}" /></td>
+                            <td class="text-right"><input class="input input-sm text-right" style="width:52px;" type="number" min="1" data-mqty="${idx}" value="${mac.qty || 1}" /></td>
+                            <td class="text-right"><input class="input input-sm text-right" style="width:58px;" type="number" min="1" max="100" data-mduty="${idx}" value="${mac.dutyPct || 100}" /></td>
+                            <td class="text-right"><button class="btn btn-xs" data-mdel-reg="${idx}">✕</button></td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                `}
+              </div>
+
+              <div class="card stack">
+                <div class="row-between">
+                  <div>
+                    <div class="card-title">Minimal Labor &amp; Defaults</div>
+                    <div class="card-sub">Auto-converts to ${money(lab.hourly)}/hr (${money(lab.perMin)}/min).</div>
+                  </div>
+                  <div class="segmented">
+                    <button class="seg-btn ${state.labor.mode === 'hourly' ? 'active' : ''}" data-lmode="hourly">Hourly</button>
+                    <button class="seg-btn ${state.labor.mode === 'daily' ? 'active' : ''}" data-lmode="daily">Daily</button>
+                    <button class="seg-btn ${state.labor.mode === 'monthly' ? 'active' : ''}" data-lmode="monthly">Monthly</button>
+                  </div>
+                </div>
+
+                ${state.labor.mode === 'hourly' ? `
+                  <div>
+                    <label class="label">Hourly Labor Rate (${sym}/hr)</label>
+                    <input class="input" id="labHourly" type="number" min="0" step="5" value="${state.labor.hourlyRate}" />
+                  </div>
+                ` : state.labor.mode === 'daily' ? `
+                  <div class="grid grid-2">
+                    <div>
+                      <label class="label">Daily Wage (${sym}/day)</label>
+                      <input class="input" id="labDaily" type="number" min="0" step="50" value="${state.labor.dailyRate}" />
+                    </div>
+                    <div>
+                      <label class="label">Working Hours / Day</label>
+                      <input class="input" id="labDailyHrs" type="number" min="1" step="0.5" value="${state.labor.dailyHours}" />
+                    </div>
+                  </div>
+                ` : `
+                  <div class="grid grid-2">
+                    <div>
+                      <label class="label">Monthly Salary (${sym})</label>
+                      <input class="input" id="labSalary" type="number" min="0" step="500" value="${state.labor.monthlySalary}" />
+                    </div>
+                    <div>
+                      <label class="label">Working Hours / Month</label>
+                      <input class="input" id="labHours" type="number" min="1" step="10" value="${state.labor.monthlyHours}" />
+                    </div>
+                  </div>
+                `}
+
+                <div class="grid grid-2" style="padding-top:8px; border-top:1px solid var(--border);">
+                  <div>
+                    <label class="label">Default Waste % (New Recipes)</label>
+                    <input class="input" id="defWaste" type="number" min="0" max="50" step="0.5" value="${state.labor.defaultWastePct ?? 3}" />
+                  </div>
+                  <div>
+                    <label class="label">Default Packaging / Batch (${sym})</label>
+                    <input class="input" id="defPkg" type="number" min="0" step="5" value="${state.labor.defaultPkgPerBatch ?? 50}" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('tnTariff').onchange = e => { state.power.tariff = e.target.value; persistLocal(); renderOverheads(); };
+      document.getElementById('tnUnits').onchange = e => { state.power.biMonthlyUnits = Math.max(1, parseFloat(e.target.value) || 1); persistLocal(); renderOverheads(); };
+      const cr = document.getElementById('tnCustomRate');
+      if (cr) cr.onchange = e => { state.power.customFlatRate = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderOverheads(); };
+      el.querySelectorAll('[data-rbasis]').forEach(b => b.onclick = () => { state.power.rateBasis = b.dataset.rbasis; persistLocal(); renderOverheads(); });
+
+      document.getElementById('addMachineBtn').onclick = () => {
+        state.machines.push({ id: 'm_' + Date.now(), name: 'Appliance', watts: 500, qty: 1, dutyPct: 100, defaultMins: 30 });
+        persistLocal(); renderOverheads();
+      };
+      el.querySelectorAll('[data-mpreset]').forEach(b => b.onclick = () => {
+        const pr = MACHINE_PRESETS[+b.dataset.mpreset];
+        state.machines.push({ id: 'm_' + Date.now() + '_' + b.dataset.mpreset, ...pr });
+        persistLocal(); renderOverheads();
+      });
+      el.querySelectorAll('[data-mname]').forEach(i => i.onchange = e => { state.machines[+i.dataset.mname].name = e.target.value; persistLocal(); });
+      el.querySelectorAll('[data-mwatts]').forEach(i => i.onchange = e => { state.machines[+i.dataset.mwatts].watts = Math.max(1, parseFloat(e.target.value) || 1); persistLocal(); renderOverheads(); });
+      el.querySelectorAll('[data-mqty]').forEach(i => i.onchange = e => { state.machines[+i.dataset.mqty].qty = Math.max(1, parseFloat(e.target.value) || 1); persistLocal(); renderOverheads(); });
+      el.querySelectorAll('[data-mduty]').forEach(i => i.onchange = e => { state.machines[+i.dataset.mduty].dutyPct = Math.min(100, Math.max(1, parseFloat(e.target.value) || 100)); persistLocal(); renderOverheads(); });
+      el.querySelectorAll('[data-mdel-reg]').forEach(b => b.onclick = () => { state.machines.splice(+b.dataset.mdelReg, 1); persistLocal(); renderOverheads(); });
+
+      el.querySelectorAll('[data-lmode]').forEach(b => b.onclick = () => { state.labor.mode = b.dataset.lmode; persistLocal(); renderOverheads(); });
+      const lh = document.getElementById('labHourly');
+      if (lh) lh.onchange = e => { state.labor.hourlyRate = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderOverheads(); };
+      const ld = document.getElementById('labDaily');
+      if (ld) ld.onchange = e => { state.labor.dailyRate = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderOverheads(); };
+      const ldh = document.getElementById('labDailyHrs');
+      if (ldh) ldh.onchange = e => { state.labor.dailyHours = Math.max(1, parseFloat(e.target.value) || 8); persistLocal(); renderOverheads(); };
+      const ls = document.getElementById('labSalary');
+      if (ls) ls.onchange = e => { state.labor.monthlySalary = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); renderOverheads(); };
+      const lhr = document.getElementById('labHours');
+      if (lhr) lhr.onchange = e => { state.labor.monthlyHours = Math.max(1, parseFloat(e.target.value) || 200); persistLocal(); renderOverheads(); };
+      document.getElementById('defWaste').onchange = e => { state.labor.defaultWastePct = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); };
+      document.getElementById('defPkg').onchange = e => { state.labor.defaultPkgPerBatch = Math.max(0, parseFloat(e.target.value) || 0); persistLocal(); };
+    }
+
+    // =========================================================================
+    // TAB 4: DASHBOARD (#dashboard)
+    // =========================================================================
+    function renderDashboard() {
+      const el = document.getElementById('tab-dashboard');
+      if (!state.products.length) {
+        el.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-title">Your Profit Dashboard is empty</div>
+            <p class="empty-desc">Add products in the Products tab to compare profit margins, Min–Max volatility ranges, and printable cost sheets.</p>
+            <button class="btn btn-primary" id="dashGoProd">Go to Products</button>
+          </div>
+        `;
+        document.getElementById('dashGoProd').onclick = () => navigateToTab('products');
+        return;
+      }
+
+      const rows = state.products.map(p => {
+        const m = calcProduct(p);
+        return {
+          id: p.id, name: p.name, yieldQty: m.scaledYield,
+          unitCost: m.activeUnitCost, minCost: m.unitCost.min, maxCost: m.unitCost.max,
+          sellPrice: m.sellPrice, profit: m.profit.active,
+          marginPct: m.margin.active, markupPct: m.markup, spread: m.spread, hasVolatile: m.hasVolatile
+        };
+      });
+
+      const avgMargin = rows.reduce((s, r) => s + r.marginPct, 0) / rows.length;
+      const topProfit = [...rows].sort((a, b) => b.profit - a.profit)[0];
+      const topVol = [...rows].sort((a, b) => b.spread - a.spread)[0];
+      const maxBar = Math.max(...rows.map(r => Math.max(r.sellPrice, r.maxCost)), 1);
+
+      const { key, dir } = ui.dashSort;
+      rows.sort((a, b) => typeof a[key] === 'string'
+        ? (dir === 'asc' ? a[key].localeCompare(b[key]) : b[key].localeCompare(a[key]))
+        : (dir === 'asc' ? a[key] - b[key] : b[key] - a[key]));
+
+      el.innerHTML = `
+        <div class="stack">
+          <div class="row-between no-print">
+            <div>
+              <div class="card-title">KG BakeHouse Profit Dashboard</div>
+              <div class="card-sub">Menu-wide profitability and volatile ingredient exposure.</div>
+            </div>
+            <button class="btn" id="printDashBtn">Print Cost Sheet</button>
+          </div>
+
+          <div class="grid grid-4">
+            <div class="kpi">
+              <div class="kpi-label">Total Products</div>
+              <div class="kpi-val">${rows.length}</div>
+              <div class="kpi-sub">${state.ingredients.length} pantry items</div>
+            </div>
+            <div class="kpi profit">
+              <div class="kpi-label">Avg Profit Margin</div>
+              <div class="kpi-val">${pct(avgMargin)}</div>
+              <div class="kpi-sub">Across all products</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Highest Profit / Unit</div>
+              <div class="kpi-val" style="font-size:16px;">${esc(topProfit.name)}</div>
+              <div class="kpi-sub" style="color:var(--profit); font-weight:700;">${money(topProfit.profit)} (${pct(topProfit.marginPct)})</div>
+            </div>
+            <div class="kpi warn">
+              <div class="kpi-label">Highest Volatility</div>
+              <div class="kpi-val" style="font-size:16px;">${topVol.spread > 0 ? esc(topVol.name) : 'None'}</div>
+              <div class="kpi-sub">${topVol.spread > 0 ? `±${money(topVol.spread)} / unit` : 'All fixed prices'}</div>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <div class="card-title">Min–Max Unit Cost Range vs. Selling Price</div>
+            <svg viewBox="0 0 700 ${rows.length * 46 + 10}" width="100%" style="display:block;">
+              ${rows.map((r, i) => {
+                const y = i * 46 + 8;
+                const costW = (r.unitCost / maxBar) * 460;
+                const profW = Math.max(0, ((r.sellPrice - r.unitCost) / maxBar) * 460);
+                const minX = 180 + (r.minCost / maxBar) * 460;
+                const maxX = 180 + (r.maxCost / maxBar) * 460;
+                return `
+                  <text x="0" y="${y + 16}" font-size="12" font-weight="600" fill="#2A1F17">${esc(r.name.slice(0, 24))}</text>
+                  <rect x="180" y="${y + 4}" width="460" height="18" rx="6" fill="#F4EDE3"/>
+                  <rect x="180" y="${y + 4}" width="${costW}" height="18" rx="6" fill="#B85B37"/>
+                  <rect x="${180 + costW}" y="${y + 4}" width="${profW}" height="18" rx="4" fill="#287A56"/>
+                  ${r.hasVolatile ? `<line x1="${minX}" y1="${y + 13}" x2="${maxX}" y2="${y + 13}" stroke="#2A1F17" stroke-width="3" stroke-linecap="round"/>` : ''}
+                  <text x="650" y="${y + 17}" font-size="11" font-weight="700" fill="#287A56">${pct(r.marginPct)}</text>
+                `;
+              }).join('')}
+            </svg>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer;" data-dsort="name">Product ↕</th>
+                    <th class="text-right" style="cursor:pointer;" data-dsort="yieldQty">Batch Yield ↕</th>
+                    <th class="text-right" style="cursor:pointer;" data-dsort="unitCost">Unit Cost ↕</th>
+                    <th class="text-right" style="cursor:pointer;" data-dsort="sellPrice">Selling Price ↕</th>
+                    <th class="text-right" style="cursor:pointer;" data-dsort="profit">Profit / Unit ↕</th>
+                    <th class="text-right" style="cursor:pointer;" data-dsort="marginPct">Margin % ↕</th>
+                    <th class="text-right" style="cursor:pointer;" data-dsort="markupPct">Markup % ↕</th>
+                    <th class="text-right" style="cursor:pointer;" data-dsort="spread">Volatility Spread ↕</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map(r => `
+                    <tr>
+                      <td><strong>${esc(r.name)}</strong></td>
+                      <td class="text-right">${Number(r.yieldQty.toFixed(1))}</td>
+                      <td class="text-right">${money(r.unitCost)}</td>
+                      <td class="text-right" style="color:var(--accent); font-weight:600;">${money(r.sellPrice)}</td>
+                      <td class="text-right" style="color:var(--profit); font-weight:600;">${money(r.profit)}</td>
+                      <td class="text-right"><strong>${pct(r.marginPct)}</strong></td>
+                      <td class="text-right">${pct(r.markupPct)}</td>
+                      <td class="text-right muted">${r.spread > 0 ? '±' + money(r.spread) : '—'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('printDashBtn').onclick = () => window.print();
+      el.querySelectorAll('[data-dsort]').forEach(th => th.onclick = () => {
+        const k = th.dataset.dsort;
+        ui.dashSort = ui.dashSort.key === k ? { key: k, dir: ui.dashSort.dir === 'asc' ? 'desc' : 'asc' } : { key: k, dir: 'desc' };
+        renderDashboard();
+      });
+    }
+
+    // =========================================================================
+    // TAB 5: SYNC & DATA (#sync)
+    // =========================================================================
+    function renderSyncTab() {
+      const el = document.getElementById('tab-sync');
+      const pv = ui.syncProviderView;
+
+      let providerFormHtml = '';
+      if (pv === 'github') {
+        const g = cloudCfg.github;
+        providerFormHtml = `
+          <p class="small muted">Stores your bakery ledger as a JSON file directly inside your GitHub repository. Uses <strong>cache: 'no-store' + cache-busting GET</strong>, a <strong>sequential push queue</strong>, and <strong>automatic fresh-SHA retry on HTTP 409</strong>. Your token is stored strictly in this browser's localStorage.</p>
+          <div class="grid grid-2">
+            <div><label class="label">GitHub Owner / Username</label><input class="input" id="ghOwner" value="${esc(g.owner)}" placeholder="your-username" /></div>
+            <div><label class="label">Repository Name</label><input class="input" id="ghRepo" value="${esc(g.repo)}" placeholder="kg-bakehouse" /></div>
+            <div><label class="label">Branch</label><input class="input" id="ghBranch" value="${esc(g.branch)}" placeholder="gh-pages" /></div>
+            <div><label class="label">JSON File Path</label><input class="input" id="ghPath" value="${esc(g.path)}" placeholder="data/kg-bakehouse-data.json" /></div>
+          </div>
+          <div>
+            <label class="label">Fine-Grained Personal Access Token (Contents: Read &amp; Write)</label>
+            <input class="input mono" id="ghToken" type="password" value="${esc(g.token)}" placeholder="github_pat_..." />
+          </div>
+        `;
+      } else if (pv === 'supabase') {
+        const s = cloudCfg.supabase;
+        providerFormHtml = `
+          <p class="small muted">Pure-fetch PostgREST sync with zero SDKs. Create table <span class="mono">bakehouse_store(id text primary key, data jsonb, updated_at timestamptz)</span>.</p>
+          <div><label class="label">Supabase Project URL</label><input class="input" id="sbUrl" value="${esc(s.url)}" placeholder="https://xxxx.supabase.co" /></div>
+          <div><label class="label">Anon / Publishable Key</label><input class="input mono" id="sbKey" type="password" value="${esc(s.anonKey)}" placeholder="eyJ..." /></div>
+          <div class="grid grid-2">
+            <div><label class="label">Table Name</label><input class="input" id="sbTable" value="${esc(s.table)}" placeholder="bakehouse_store" /></div>
+            <div><label class="label">Row ID</label><input class="input" id="sbRow" value="${esc(s.rowId)}" placeholder="kg-bakehouse" /></div>
+          </div>
+        `;
+      } else {
+        const f = cloudCfg.firebase;
+        providerFormHtml = `
+          <p class="small muted">Pure-fetch Firebase Realtime Database REST sync (<span class="mono">.json</span> endpoint) with zero SDKs.</p>
+          <div><label class="label">Database URL</label><input class="input" id="fbUrl" value="${esc(f.dbUrl)}" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app" /></div>
+          <div class="grid grid-2">
+            <div><label class="label">Data Path</label><input class="input" id="fbPath" value="${esc(f.path)}" placeholder="kg-bakehouse" /></div>
+            <div><label class="label">Auth Token / Secret (Optional)</label><input class="input mono" id="fbToken" type="password" value="${esc(f.authToken)}" placeholder="Optional" /></div>
+          </div>
+        `;
+      }
+
+      el.innerHTML = `
+        <div class="grid grid-2">
+          <!-- Left: Cloud Sync Configuration -->
+          <div class="card stack">
+            <div class="row-between">
+              <div>
+                <div class="card-title">Cloud Sync Provider</div>
+                <div class="card-sub">Active mode: <strong>${cloudCfg.provider.toUpperCase()}</strong></div>
+              </div>
+              ${cloudCfg.provider !== 'local' ? `<button class="btn btn-xs" id="btnDisableCloud">Use Local Only</button>` : ''}
+            </div>
+
+            <div class="segmented" style="width:100%;">
+              <button class="seg-btn ${pv === 'github' ? 'active' : ''}" data-sprov="github" style="flex:1;">GitHub Repo</button>
+              <button class="seg-btn ${pv === 'supabase' ? 'active' : ''}" data-sprov="supabase" style="flex:1;">Supabase</button>
+              <button class="seg-btn ${pv === 'firebase' ? 'active' : ''}" data-sprov="firebase" style="flex:1;">Firebase DB</button>
+            </div>
+
+            ${providerFormHtml}
+
+            <label class="row small" style="cursor:pointer;">
+              <input type="checkbox" id="cloudAutoSync" ${cloudCfg.autoSync ? 'checked' : ''} />
+              <span><strong>Auto-Push on Edit</strong> (1.2s debounced sequential queue)</span>
+            </label>
+
+            <div class="row">
+              <button class="btn btn-primary" id="btnTestConn">Test Connection</button>
+              <button class="btn btn-dark" id="btnPushNow">Push to Cloud Now</button>
+              <button class="btn" id="btnPullNow">Pull from Cloud Now</button>
+            </div>
+
+            <div>
+              <div class="row-between" style="margin-bottom:6px;">
+                <span class="label" style="margin:0;">Sync Activity Log</span>
+                <button class="btn btn-xs" id="btnClearLog">Clear Log</button>
+              </div>
+              <div class="sync-log" id="syncActivityLog">
+                ${syncLogs.length === 0 ? `<div class="muted">No sync activity yet.</div>` : syncLogs.map(l =>
+                  `<div class="log-line"><span class="log-time">[${l.time}]</span><span class="${l.level === 'ok' ? 'log-ok' : l.level === 'warn' ? 'log-warn' : l.level === 'err' ? 'log-err' : ''}">${esc(l.msg)}</span></div>`
+                ).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Local Backup, Import & Reset -->
+          <div class="card stack">
+            <div>
+              <div class="card-title">Local Storage, Backup &amp; Export</div>
+              <div class="card-sub">Saved locally in <span class="mono">${STORAGE_KEY_V3}</span> &bull; Last updated: ${new Date(state.updatedAt).toLocaleString()}</div>
+            </div>
+
+            <div class="stack" style="gap:10px;">
+              <div class="label" style="margin-bottom:0;">Portable Files</div>
+              <div class="row">
+                <button class="btn" id="btnExportJson">Export JSON Backup</button>
+                <label class="btn" style="cursor:pointer;">
+                  Import JSON Backup
+                  <input type="file" accept=".json" id="inputImportJson" style="display:none;" />
+                </label>
+                <button class="btn" id="btnExportCsv">Export Combined CSV</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="stack" style="gap:10px;">
+              <div class="label" style="margin-bottom:0;">Menu &amp; Reset Tools</div>
+              <div class="row">
+                <button class="btn" id="btnLoadSampleSync">Load Sample Dessert Menu</button>
+                <button class="btn btn-danger" id="btnClearAllSync">Clear All Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Bindings
+      el.querySelectorAll('[data-sprov]').forEach(b => b.onclick = () => { ui.syncProviderView = b.dataset.sprov; renderSyncTab(); });
+      const dis = document.getElementById('btnDisableCloud');
+      if (dis) dis.onclick = () => {
+        cloudCfg.provider = 'local';
+        saveCloudConfig();
+        setSyncStatus('Local Saved', 'ok');
+        addSyncLog('Switched to Local Only mode.', 'info');
+        renderSyncTab();
+      };
+
+      const saveCurrentProviderInputs = () => {
+        cloudCfg.provider = pv;
+        cloudCfg.autoSync = document.getElementById('cloudAutoSync').checked;
+        if (pv === 'github') {
+          cloudCfg.github = {
+            owner: document.getElementById('ghOwner').value.trim(),
+            repo: document.getElementById('ghRepo').value.trim(),
+            branch: document.getElementById('ghBranch').value.trim() || 'gh-pages',
+            path: document.getElementById('ghPath').value.trim() || 'data/kg-bakehouse-data.json',
+            token: document.getElementById('ghToken').value.trim()
+          };
+        } else if (pv === 'supabase') {
+          cloudCfg.supabase = {
+            url: document.getElementById('sbUrl').value.trim(),
+            anonKey: document.getElementById('sbKey').value.trim(),
+            table: document.getElementById('sbTable').value.trim() || 'bakehouse_store',
+            rowId: document.getElementById('sbRow').value.trim() || 'kg-bakehouse'
+          };
+        } else {
+          cloudCfg.firebase = {
+            dbUrl: document.getElementById('fbUrl').value.trim(),
+            path: document.getElementById('fbPath').value.trim() || 'kg-bakehouse',
+            authToken: document.getElementById('fbToken').value.trim()
+          };
+        }
+        saveCloudConfig();
+      };
+
+      document.getElementById('btnTestConn').onclick = async () => {
+        saveCurrentProviderInputs();
+        await pullFromCloud(false);
+        renderSyncTab();
+      };
+      document.getElementById('btnPushNow').onclick = async () => {
+        saveCurrentProviderInputs();
+        await enqueuePush(false);
+        renderSyncTab();
+      };
+      document.getElementById('btnPullNow').onclick = async () => {
+        saveCurrentProviderInputs();
+        await pullFromCloud(false);
+        renderSyncTab();
+      };
+      document.getElementById('btnClearLog').onclick = () => { syncLogs.length = 0; renderSyncTab(); };
+
+      document.getElementById('btnExportJson').onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `KG_BakeHouse_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        toast('JSON backup exported');
+      };
+      document.getElementById('inputImportJson').onchange = e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => {
+          try {
+            const p = JSON.parse(ev.target.result);
+            if (p && Array.isArray(p.ingredients) && Array.isArray(p.products)) {
+              state = normalizeState(p);
+              ui.selectedProductId = state.products[0]?.id || null;
+              persistLocal();
+              renderAll();
+              toast('JSON backup imported!');
+            } else {
+              toast('Invalid backup file');
+            }
+          } catch {
+            toast('Could not parse JSON file');
+          }
+        };
+        r.readAsText(f);
+      };
+      document.getElementById('btnExportCsv').onclick = exportCombinedCSV;
+      document.getElementById('btnLoadSampleSync').onclick = loadSampleWithConfirm;
+      document.getElementById('btnClearAllSync').onclick = () => {
+        confirmAction('Clear All Data', 'Remove all Pantry items, Products, and Machines?', () => {
+          state = createEmptyState();
+          ui.selectedProductId = null;
+          persistLocal();
+          renderAll();
+          toast('All data cleared');
+        });
+      };
+    }
+
+    function exportCombinedCSV() {
+      const lines = [
+        'KG BakeHouse — Combined Pantry & Products Report',
+        '',
+        'PANTRY INGREDIENTS',
+        'Name,Category,Pack Qty,Pack Unit,Pricing Mode,Min Price,Max Price,Today Rate'
+      ];
+      state.ingredients.forEach(i => {
+        const pp = getIngPackPrices(i);
+        lines.push(`"${i.name.replace(/"/g, '""')}",${i.type},${i.packQty},${i.packUnit},${i.pricingMode || 'fixed'},${pp.min.toFixed(2)},${pp.max.toFixed(2)},${pp.today.toFixed(2)}`);
+      });
+      lines.push('', 'PRODUCTS PROFITABILITY', 'Product,Category,Yield,Unit Cost,Selling Price,Profit/Unit,Margin %,Markup %,Volatility Spread');
+      state.products.forEach(p => {
+        const m = calcProduct(p);
+        lines.push(`"${p.name.replace(/"/g, '""')}","${p.category}",${m.scaledYield.toFixed(1)},${m.activeUnitCost.toFixed(2)},${m.sellPrice.toFixed(2)},${m.profit.active.toFixed(2)},${m.margin.active.toFixed(1)}%,${m.markup.toFixed(1)}%,${m.spread.toFixed(2)}`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `KG_BakeHouse_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      toast('Combined CSV exported');
+    }
+
+    // =========================================================================
+    // INGREDIENT MODAL LOGIC
+    // =========================================================================
+    function populateIngUnits(type, selected) {
+      const sel = document.getElementById('ingPackUnit');
+      sel.innerHTML = Object.keys(UNIT_SYSTEM[type].units).map(u => `<option value="${u}" ${u === selected ? 'selected' : ''}>${u}</option>`).join('');
+    }
+
+    function setIngModalMode(mode) {
+      ui.ingModalMode = mode;
+      document.getElementById('ingModeFixed').classList.toggle('active', mode === 'fixed');
+      document.getElementById('ingModeVolatile').classList.toggle('active', mode === 'volatile');
+      document.getElementById('ingFixedBox').style.display = mode === 'fixed' ? 'block' : 'none';
+      document.getElementById('ingVolatileBox').style.display = mode === 'volatile' ? 'flex' : 'none';
+    }
+
+    function openIngModal(ing = null) {
+      document.querySelectorAll('.curr-sym').forEach(s => s.textContent = CURRENCIES[state.currency] || '₹');
+      document.getElementById('ingModalTitle').textContent = ing ? 'Edit Ingredient' : 'Add Ingredient';
+      document.getElementById('ingId').value = ing ? ing.id : '';
+      document.getElementById('ingName').value = ing ? ing.name : '';
+      const t = ing ? ing.type : 'Solid';
+      document.getElementById('ingType').value = t;
+      populateIngUnits(t, ing ? ing.packUnit : UNIT_SYSTEM[t].base);
+      document.getElementById('ingPackQty').value = ing ? ing.packQty : 1;
+      document.getElementById('ingFixedPrice').value = ing ? ing.fixedPrice : '';
+      document.getElementById('ingMinPrice').value = ing ? ing.minPrice : '';
+      document.getElementById('ingMaxPrice').value = ing ? ing.maxPrice : '';
+      document.getElementById('ingTodayPrice').value = ing ? (ing.todayPrice ?? ing.fixedPrice) : '';
+      setIngModalMode(ing ? (ing.pricingMode || 'fixed') : 'fixed');
+      document.getElementById('ingredientModal').classList.add('open');
+    }
+
+    function closeIngModal() {
+      document.getElementById('ingredientModal').classList.remove('open');
+      ui.quickAddToProduct = false;
+    }
+
+    // =========================================================================
+    // EVENT BOOTSTRAP
+    // =========================================================================
+    document.querySelectorAll('.nav-tab').forEach(b => b.onclick = () => navigateToTab(b.dataset.tab));
+    document.getElementById('headerSyncPill').onclick = () => navigateToTab('sync');
+    document.getElementById('globalCurrency').onchange = e => { state.currency = e.target.value; persistLocal(); renderAll(); };
+    document.getElementById('globalVMode').onchange = e => { state.volatileMode = e.target.value; persistLocal(); renderAll(); };
+    window.addEventListener('hashchange', syncTabFromHash);
+
+    document.getElementById('ingType').onchange = e => populateIngUnits(e.target.value, UNIT_SYSTEM[e.target.value].base);
+    document.getElementById('ingModeFixed').onclick = () => setIngModalMode('fixed');
+    document.getElementById('ingModeVolatile').onclick = () => setIngModalMode('volatile');
+    document.getElementById('closeIngModal').onclick = closeIngModal;
+    document.getElementById('cancelIngModal').onclick = closeIngModal;
+
+    document.getElementById('ingForm').onsubmit = e => {
+      e.preventDefault();
+      const id = document.getElementById('ingId').value;
+      const name = document.getElementById('ingName').value.trim();
+      const type = document.getElementById('ingType').value;
+      const packQty = parseFloat(document.getElementById('ingPackQty').value) || 1;
+      const packUnit = document.getElementById('ingPackUnit').value;
+      let fixedPrice = 0, minPrice = 0, maxPrice = 0, todayPrice = 0;
+
+      if (ui.ingModalMode === 'volatile') {
+        minPrice = Math.max(0, parseFloat(document.getElementById('ingMinPrice').value) || 0);
+        maxPrice = Math.max(minPrice, parseFloat(document.getElementById('ingMaxPrice').value) || minPrice);
+        todayPrice = Math.max(0, parseFloat(document.getElementById('ingTodayPrice').value) || (minPrice + maxPrice) / 2);
+        fixedPrice = todayPrice;
+      } else {
+        fixedPrice = Math.max(0, parseFloat(document.getElementById('ingFixedPrice').value) || 0);
+        minPrice = maxPrice = todayPrice = fixedPrice;
+      }
+      if (!name) return;
+
+      if (id) {
+        const ex = state.ingredients.find(i => i.id === id);
+        if (ex) {
+          const changed = ex.type !== type;
+          Object.assign(ex, { name, type, packQty, packUnit, pricingMode: ui.ingModalMode, fixedPrice, minPrice, maxPrice, todayPrice });
+          if (changed) {
+            state.products.forEach(p => p.ingredients.forEach(r => { if (r.ingredientId === id) r.unit = UNIT_SYSTEM[type].base; }));
+          }
+        }
+        toast('Ingredient updated');
+      } else {
+        const ni = { id: 'i_' + Date.now(), name, type, packQty, packUnit, pricingMode: ui.ingModalMode, fixedPrice, minPrice, maxPrice, todayPrice };
+        state.ingredients.push(ni);
+        if (ui.quickAddToProduct) {
+          const prod = state.products.find(p => p.id === ui.selectedProductId);
+          if (prod) prod.ingredients.push({ ingredientId: ni.id, qty: type === 'Count' ? 2 : 100, unit: UNIT_SYSTEM[type].base });
+        }
+        toast('Ingredient added');
+      }
+      persistLocal();
+      closeIngModal();
+      renderAll();
+    };
+
+    // Initial boot
+    syncTabFromHash();
+    if (cloudCfg.provider !== 'local') {
+      pullFromCloud(true);
+    }
+  </script>
+</body>
+</html>
