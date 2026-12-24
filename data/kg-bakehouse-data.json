@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updatedAt": "2026-12-24T13:16:42.845Z",
+  "updatedAt": "2026-12-24T13:24:48.133Z",
   "currency": "INR",
   "volatileMode": "today",
   "power": {
@@ -29,7 +29,20 @@
       "defaultMins": 10
     }
   ],
-  "ingredients": [],
+  "ingredients": [
+    {
+      "id": "i_1798118688132",
+      "name": "dark chococlate",
+      "type": "Solid",
+      "packQty": 500,
+      "packUnit": "g",
+      "pricingMode": "fixed",
+      "fixedPrice": 160,
+      "minPrice": 160,
+      "maxPrice": 160,
+      "todayPrice": 160
+    }
+  ],
   "products": [
     {
       "id": "p_1798118111966",
